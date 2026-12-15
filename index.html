@@ -52,6 +52,7 @@
       aspect-ratio: 9 / 16;
     }
     #src, .clip { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
     #dots {
       position: absolute;
       inset: 0;
@@ -121,6 +122,7 @@
     /* ---------- social links: round orbs beside the hologram, flying out of the disc centre ---------- */
     .orb {
       position: absolute;
+      top: calc(60% + var(--row, 0) * 20% + var(--nudge-y, 0) * 1%);
       z-index: 5;
       width: 12%;
       max-width: 56px;
@@ -134,6 +136,8 @@
         0 0 20px color-mix(in srgb, var(--c) 42%, transparent),
         0 0 5px color-mix(in srgb, var(--c) 50%, transparent);
       opacity: 0;
+      visibility: hidden;   /* out of the tab order and the accessibility tree until launched (see launchOrbs) */
+      pointer-events: none; /* and not tappable while flying */
       -webkit-tap-highlight-color: transparent;
     }
     .orb svg { width: 52%; height: 52%; }
@@ -315,6 +319,16 @@
       50% { box-shadow: 0 0 22px rgba(255, 216, 74, 0.75); }
     }
 
+    /* short landscape screens (phones turned sideways): tighter title and dock, bigger stage, orbs sit beside the stage */
+    @media (max-height: 500px) and (orientation: landscape) {
+      main { --dock: calc(62px + env(safe-area-inset-bottom)); --title: 74px; }
+      .who h1 { font-size: 1.5rem; }
+      .who p { font-size: 0.6rem; margin-bottom: 3px; }
+      .row button, .row .save { min-height: 40px; }
+      .orb { width: 40px; max-width: none; top: calc(26% + var(--row, 0) * 54px + var(--nudge-y, 0) * 1%); }
+      .orb.left { left: auto; right: 100%; margin-right: 10px; }
+      .orb.right { right: auto; left: 100%; margin-left: 10px; }
+    }
     @media (prefers-reduced-motion: reduce) {
       .scan::after, .save, .save.nudge { animation: none; }
       .disc { opacity: 1; }
@@ -333,16 +347,17 @@
     <div class="stage">
       <div class="beam"></div>
       <video id="src" src="assets/me.mp4" muted loop playsinline autoplay crossorigin="anonymous"></video>
-      <canvas id="dots"></canvas>
+      <canvas id="dots" role="img" aria-label="Hologram of Linda Giorgi standing on a projector disc"></canvas>
       <div class="scan"></div>
       <div class="disc"></div>
     </div>
 
-    <button id="ccBtn" class="cc" type="button" aria-pressed="true" aria-label="Subtitles on" title="Subtitles">CC</button>
+    <button id="ccBtn" class="cc" type="button" aria-pressed="true" aria-label="Subtitles" title="Subtitles">CC</button>
 
     <div class="dock">
+      <p id="srLive" class="sr-only" role="status" aria-live="polite"></p>
       <div class="caption" id="caption" hidden>
-        <p id="captionText" role="status" aria-live="polite"></p>
+        <p id="captionText"></p>
         <button id="captionClose" type="button" aria-label="Close this subtitle"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button>
       </div>
       <div class="asks" id="asks" aria-label="Ask me a question" hidden></div>
@@ -461,7 +476,8 @@
       a.rel = 'noopener';
       a.setAttribute('aria-label', l.label);
       a.style.setProperty('--c', ic.color);
-      a.style.top = (60 + count[l.side]++ * 20 + (l.side === 'right' ? 2 : 0)) + '%';
+      a.style.setProperty('--row', count[l.side]++);                // position on its side, top to bottom
+      a.style.setProperty('--nudge-y', l.side === 'right' ? 2 : 0); // right-hand orbs sit a little lower
       a.style.setProperty('--dur', (4.6 + Math.random() * 2.4).toFixed(1) + 's'); // each at its own pace
       a.style.setProperty('--del', '-' + (Math.random() * 5).toFixed(1) + 's');
       a.innerHTML = ic.svg;
@@ -470,19 +486,35 @@
     }
 
     // they come out of the disc centre: they start small and still there, then fly to their place
-    function launchOrbs(delay) {
+    let orbsOut = false;
+    // at rest: visible, focusable and tappable
+    function showOrb(el) {
+      el.style.visibility = 'visible';
+      el.style.opacity = 1;
+      el.style.pointerEvents = 'auto';
+    }
+    // an orb stays hidden (also from keyboard and screen readers) until the moment its own flight starts
+    function flyOrb(el) {
       const d = document.querySelector('.disc').getBoundingClientRect();
       const cx = d.left + d.width / 2, cy = d.top + d.height / 2;
+      el.style.visibility = 'visible';
+      const r = el.getBoundingClientRect();
+      const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+      const flight = el.animate([
+        { transform: `translate(${dx}px, ${dy}px) scale(0.05)`, opacity: 0 },
+        { transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(0.6)`, opacity: 1, offset: 0.35 },
+        { transform: 'translate(0, 0) scale(1.08)', opacity: 1, offset: 0.85 },
+        { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+      ], { duration: 1100, easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)', fill: 'both' });
+      // when the flight ends hand control back to CSS, so :active works and the orb is tappable
+      flight.onfinish = () => { showOrb(el); flight.cancel(); };
+    }
+    function launchOrbs(delay) {
+      if (orbsOut) return;
+      orbsOut = true;
       orbs.forEach((el, i) => {
-        if (REDUCED) { el.style.opacity = 1; return; }
-        const r = el.getBoundingClientRect();
-        const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
-        el.animate([
-          { transform: `translate(${dx}px, ${dy}px) scale(0.05)`, opacity: 0 },
-          { transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(0.6)`, opacity: 1, offset: 0.35 },
-          { transform: 'translate(0, 0) scale(1.08)', opacity: 1, offset: 0.85 },
-          { transform: 'translate(0, 0) scale(1)', opacity: 1 },
-        ], { duration: 1100, delay: delay + i * 180, easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)', fill: 'both' });
+        if (REDUCED) showOrb(el);
+        else setTimeout(flyOrb, delay + i * 180, el);
       });
     }
 
@@ -541,22 +573,39 @@
     let last = 0;
     let frame = 0;
 
+    // if the video gives no frame (broken file, blocked autoplay, very slow network) show a still disc and the
+    // links anyway. The disc opening and the rise still play if the video arrives later.
+    function showWithoutIntro() {
+      if (introStart !== null || orbsOut) return;
+      orbsOut = true; // the links are already in use: they do not fly again
+      disc.style.opacity = 1;
+      orbs.forEach(showOrb);
+    }
+    idleVideo.addEventListener('error', showWithoutIntro);
+    // wait 10 seconds of visible time: in a background tab nothing is drawn, so that time does not count
+    let secondsWaited = 0;
+    const waiting = setInterval(() => {
+      if (!document.hidden) secondsWaited++;
+      if (introStart === null && secondsWaited < 10) return;
+      clearInterval(waiting);
+      showWithoutIntro();
+    }, 1000);
+
     function draw(now) {
       requestAnimationFrame(draw);
-      if (now - last < 1000 / FPS) return;
+      if (now - last < 1000 / FPS - 4) return; // small tolerance: at 60 Hz a strict check can fall to 20 fps
       last = now;
       if (video.readyState < 2) return;
       frame++;
 
       // intro: 0..1 = how much of the hologram has appeared (bottom to top)
       let reveal = 1;
-      if (!REDUCED) {
-        if (introStart === null) { introStart = now; disc.classList.add('on'); launchOrbs(DISC_MS + RISE_MS * 0.6); }
-        reveal = ease(Math.min(1, Math.max(0, (now - introStart - DISC_MS) / RISE_MS)));
-      } else {
-        disc.style.opacity = 1;
-        if (introStart === null) { introStart = now; launchOrbs(0); }
+      if (introStart === null) {
+        introStart = now;
+        if (!REDUCED) disc.classList.add('on'); // with reduced motion the CSS already shows the disc
+        launchOrbs(DISC_MS + RISE_MS * 0.6);
       }
+      if (!REDUCED) reveal = ease(Math.min(1, Math.max(0, (now - introStart - DISC_MS) / RISE_MS)));
       beam.style.transform = `scaleY(${reveal})`;
       const front = Math.floor(H * (1 - reveal)); // video row from which downwards is visible
 
@@ -566,17 +615,20 @@
       dctx.clearRect(0, 0, dots.width, dots.height);
 
       // flicker and a small dip in intensity when the loop restarts
-      let mul = 0.9 + Math.random() * 0.1;
-      if (Math.random() < 0.02) mul = 0.6;
-      if (video.duration) {
-        const edge = Math.min(video.currentTime, video.duration - video.currentTime);
-        if (edge < 0.25) mul *= 0.55 + (edge / 0.25) * 0.45;
+      let mul = 1;
+      if (!REDUCED) {
+        mul = 0.9 + Math.random() * 0.1;
+        if (Math.random() < 0.02) mul = 0.6;
+        if (video.duration) {
+          const edge = Math.min(video.currentTime, video.duration - video.currentTime);
+          if (edge < 0.25) mul *= 0.55 + (edge / 0.25) * 0.45;
+        }
       }
 
       // now and then a band of rows slides sideways for a moment
       if (glitchRows > 0) {
         glitchRows--;
-      } else if (Math.random() < 0.015) {
+      } else if (!REDUCED && Math.random() < 0.015) {
         glitchY = Math.floor(Math.random() * (H - GLITCH_H));
         glitchRows = 2;
         glitchDx = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 4);
@@ -641,7 +693,7 @@
       // dust
       dctx.fillStyle = '#c8fff2';
       const t = now / 1000;
-      for (const p of dust) {
+      for (const p of REDUCED ? [] : dust) {
         p.y -= p.vy;
         p.x += p.vx + Math.sin(t * p.freq + p.ph) * p.amp;
         if (p.y < -4) { p.y = dots.height + 4; p.x = Math.random() * dots.width; }
@@ -688,12 +740,12 @@
     let captionsOn = true; // CC switch: off = no subtitles, with or without audio
     let spokenText = ''; // the text being spoken, so CC can be turned back on mid-speech
     const ccBtn = document.getElementById('ccBtn');
+    const srLive = document.getElementById('srLive'); // screen-reader announcement, used only when there is no audio
     function showCaption(text) { clearTimeout(captionTimer); captionText.textContent = text; caption.hidden = false; }
     document.getElementById('captionClose').addEventListener('click', () => hideCaption()); // closes only the current subtitle
     ccBtn.addEventListener('click', () => {
       captionsOn = !captionsOn;
       ccBtn.setAttribute('aria-pressed', String(captionsOn));
-      ccBtn.setAttribute('aria-label', captionsOn ? 'Subtitles on' : 'Subtitles off');
       if (!captionsOn) hideCaption();
       else if (spokenText) showCaption(spokenText);
     });
@@ -716,27 +768,38 @@
       const endVideo = () => { if (video !== clips.point) showIdle(); }; // the "point at the button" clip ends by itself
       let fired = false;
       const fire = () => { if (!fired && onCue) { fired = true; onCue(); } };
-      const finish = (label) => { btn.classList.remove('playing'); btn.textContent = label; playing = null; };
+      const finish = (label) => { btn.classList.remove('playing'); btn.textContent = label; if (playing === voice) playing = null; };
+      // the subtitle (if CC is on); without audio the text is also announced to screen readers, since it is the only answer
+      const beginText = (announce) => {
+        spokenText = text || '';
+        if (text && captionsOn) showCaption(text);
+        if (announce) srLive.textContent = text || '';
+      };
+      const endText = () => { spokenText = ''; srLive.textContent = ''; };
+      // the two ways out: interrupted (`halt` silences this voice), or finished on its own
+      const stopper = (halt) => () => { halt(); endText(); finish(idle); hideCaption(); showIdle(); };
+      const complete = (captionDelay) => { endText(); finish(done || idle); hideCaption(captionDelay); fire(); endVideo(); };
 
       btn.classList.add('playing');
       const audio = new Audio(src);
+      // claim the slot right away: a second tap while play() is still pending must be able to stop this one
+      const voice = { stop: stopper(() => audio.pause()) };
+      playing = voice;
       let withSound = true;
       try { await audio.play(); } catch (err) { withSound = false; } // missing file or blocked playback
+      if (playing !== voice) { audio.pause(); return; } // another voice took over while we were waiting
 
       if (withSound) {
-        spokenText = text || '';
-        if (text && captionsOn) showCaption(text);
+        beginText(false);
         if (busy) btn.textContent = busy;
-        playing = { stop: () => { audio.pause(); spokenText = ''; finish(idle); hideCaption(); showIdle(); } };
-        audio.onended = () => { spokenText = ''; finish(done || idle); hideCaption(2500); fire(); endVideo(); };
+        audio.onended = () => complete(2500);
         if (cueAt != null) audio.addEventListener('timeupdate', () => { if (audio.currentTime >= cueAt) fire(); });
       } else {
-        spokenText = text || '';
-        if (text && captionsOn) showCaption(text);
+        beginText(true);
         const ms = readingTime(text || '');
         const t1 = cueAt != null ? setTimeout(fire, Math.min(cueAt * 1000, ms)) : null;
-        const t2 = setTimeout(() => { spokenText = ''; finish(done || idle); hideCaption(1500); fire(); endVideo(); }, ms);
-        playing = { stop: () => { clearTimeout(t1); clearTimeout(t2); spokenText = ''; finish(idle); hideCaption(); showIdle(); } };
+        const t2 = setTimeout(complete, ms, 1500);
+        voice.stop = stopper(() => { clearTimeout(t1); clearTimeout(t2); });
       }
     }
 
@@ -766,7 +829,12 @@
     }
     askBtn.addEventListener('click', () => toggleAsks(asks.hidden));
     document.addEventListener('click', (e) => { if (!asks.hidden && !dock.contains(e.target)) toggleAsks(false); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleAsks(false); });
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || asks.hidden) return;
+      const inside = asks.contains(document.activeElement);
+      toggleAsks(false);
+      if (inside) askBtn.focus({ preventScroll: true });
+    });
 
     for (const item of CARD.questions) {
       const b = document.createElement('button');
@@ -775,6 +843,7 @@
       b.textContent = item.q;
       b.addEventListener('click', () => {
         toggleAsks(false);
+        askBtn.focus({ preventScroll: true }); // the panel closes: keep keyboard focus on a visible control
         speak(item, askBtn, { busy: 'Speaking…', clip: item.clip || 'talk', clipLoop: true });
       });
       asks.appendChild(b);

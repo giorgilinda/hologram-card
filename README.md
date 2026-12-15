@@ -16,10 +16,11 @@ This project is an independent, free re-creation of that concept: own code, own 
 
 - `index.html`: the page, the hologram effect and the buttons
 - `linda-giorgi.vcf`: the contact saved by the yellow button (name, title, phone, links and photo)
-- `assets/me.mp4`: base loop, 10 s, 1080x1920, fixed camera, grey background
-- `assets/me.png`: spare photo
+- `assets/me.mp4`: base loop, 10 s, 360x640 (the canvas only reads 180x320), fixed camera, grey background, no audio track
+- `assets/me.png`: spare photo, not used by the page (can be deleted)
+- `assets/qr-linda-giorgi.svg`: QR code for the card's address (the page does not use it, it is for printing or sharing)
 - `assets/og.png`: preview image for link sharing (1200x630)
-- `assets/hello.m4a`, `assets/q1.m4a` ... `assets/q5.m4a`: my voice (TO ADD, see below)
+- `assets/hello.m4a`, `assets/q1.m4a` ... `assets/q5.m4a`: my voice (greeting and the five quick answers, mono AAC)
 - `assets/greeting.mp4`, `assets/point.mp4`, `assets/talk.mp4`: optional video clips (see "Videos")
 
 ## How the effect works
@@ -53,9 +54,9 @@ The text of what I say shows below the hologram: while the audio plays or, if th
 - The "x" in the subtitle box closes only the current subtitle (the next one appears again).
 - The "CC" button at the top turns subtitles on and off, even while the audio is playing. With CC off no subtitle is shown, even when the audio is missing. CC is on every time the page opens.
 
-## Quick questions: audio to record
+## Quick questions
 
-Every button plays a file in `assets/`. While a file is missing, the answer only appears as text (subtitle). Texts are in English, about 10-15 seconds each (half a second of silence at the start and at the end).
+Every button plays a file in `assets/`. While a file is missing, the answer only appears as text (subtitle). Texts are in English, between about 9 and 17 seconds each.
 
 - `q1.m4a` - What do you do?
   "I'm a senior frontend engineer and architect based in Munich. I've spent over fifteen years building large e-commerce frontends with React, TypeScript, Next.js and Shopify. I care about how things work, and how they look and feel."
@@ -70,7 +71,7 @@ Every button plays a file in `assets/`. While a file is missing, the answer only
 
 ## Greeting and "tap the button to stay in touch"
 
-- `assets/hello.m4a` - the greeting (about 12 seconds). Text:
+- `assets/hello.m4a` - the greeting (about 14 seconds). Text:
   "Hi, I'm Linda! I love creating, whether it's in code, on paper or with watercolors. Thanks for stopping by. Tap the yellow button below to save my contact, and let's stay in touch."
 - In `CARD.greeting`, `ctaAt` is the second of the audio where "Tap the yellow button below" starts. From that moment "Save contact" pulses for 6 seconds and, if `assets/point.mp4` exists, the hologram leans down and points at the button. With `null` it happens at the end of the audio.
 
@@ -89,6 +90,16 @@ The base loop `assets/me.mp4` always runs. You can add three more clips, **same 
 - Each clip should end in the same pose where the base loop starts, so the switch is not noticeable.
 - The clips load when the page opens: keep them short (a few seconds) and light.
 
+## Accessibility and robustness
+
+- `prefers-reduced-motion`: no intro animation, flicker, glitch, dust or orb flight.
+- Subtitles are not a live region, so a screen reader does not read them over the voice. When there is no audio (missing or blocked) the text is announced to screen readers through a hidden status element instead, because then it is the only answer. The CC button is a toggle (`aria-pressed`) with a fixed label.
+- The canvas has a text alternative; keyboard focus returns to "Ask me" after picking a question or pressing Esc.
+- If the video gives no frame, a still disc and the orbs appear anyway: immediately on a load error, or after 10 seconds with the tab visible. If the video arrives later, the disc opening and the rise still play; the orbs stay where they are.
+- Each orb is hidden from keyboard and screen readers until its flight starts, and can be tapped once it lands.
+- A second tap while a voice is starting stops the first one: only one voice plays at a time.
+- Short landscape screens (phones turned sideways) get a tighter title and button row, and the orbs sit beside the stage, spaced in pixels so they do not overlap. The hologram is still small there (about 100-150 px wide): the card is designed for portrait.
+
 ## Local test
 
 ```powershell
@@ -99,9 +110,8 @@ Open the `http://localhost:...` address (not the file from disk: the canvas cann
 
 ## To do
 
-- [ ] Record `assets/hello.m4a` and `assets/q1.m4a` ... `assets/q5.m4a`, then set `ctaAt` to the second where "Tap the yellow button" is said
+- [ ] Check by ear that `ctaAt` (10 s) matches where "Tap the yellow button" is said in `assets/hello.m4a`
 - [ ] Create `assets/point.mp4` and `assets/talk.mp4` (and, if wanted, a new `assets/greeting.mp4`)
 - [ ] Add an email to `linda-giorgi.vcf` (an `EMAIL:` line), if wanted
-- [ ] Optional: put the QR code in `assets/`
 - [ ] AR "Put me on your desk"
 - [ ] Loop: the final smile does not match the first frame (there is a short dip in light at the loop point)
