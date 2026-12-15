@@ -27,30 +27,23 @@
     html, body {
       margin: 0;
       height: 100%;
+      overflow: hidden;
       background: var(--bg);
       color: var(--mint);
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-    main {
-      min-height: 100dvh;
-      max-width: 430px;
-      margin: 0 auto;
-      padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-    }
+    main { position: fixed; inset: 0; --dock: calc(96px + env(safe-area-inset-bottom)); --title: clamp(72px, 11dvh, 96px); }
 
     /* ---------- palco ---------- */
+    /* l'ologramma riempie lo schermo: largo quanto lo schermo, o quanto permette l'altezza, sopra la riga dei bottoni */
     .stage {
-      position: relative;
-      width: 100%;
-      max-height: 62dvh;
+      position: absolute;
+      left: 50%;
+      bottom: var(--dock);
+      transform: translateX(-50%);
+      width: min(100vw, calc((100dvh - var(--dock) - var(--title)) * 9 / 16));
       aspect-ratio: 9 / 16;
-      margin-top: 4px;
-      margin-bottom: 20px;
     }
     #src { display: none; }
     #dots {
@@ -151,8 +144,18 @@
     }
 
     /* ---------- testi e bottoni ---------- */
-    .who { text-align: center; line-height: 1.25; }
-    .who { display: flex; flex-direction: column; }
+    .who {
+      position: absolute;
+      top: max(14px, env(safe-area-inset-top));
+      left: 0;
+      right: 0;
+      z-index: 6;
+      pointer-events: none;
+      text-align: center;
+      line-height: 1.25;
+      display: flex;
+      flex-direction: column;
+    }
     .who h1 {
       margin: 0; font-size: 2rem; font-weight: 900; letter-spacing: 0.01em; line-height: 1; text-transform: uppercase;
       color: #effffc;
@@ -163,32 +166,77 @@
       color: var(--yellow); text-shadow: 0 0 10px rgba(255, 210, 63, 0.7), 0 1px 3px rgba(0, 0, 0, 0.6);
     }
 
-    .actions { width: 100%; display: grid; gap: 10px; }
+    /* ---------- riga dei bottoni in basso + pannello domande ---------- */
+    .dock {
+      position: absolute;
+      bottom: max(18px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(100%, 430px);
+      padding: 0 10px;
+      z-index: 6;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .row { display: flex; justify-content: center; gap: 8px; flex-wrap: nowrap; }
     button, .save {
       font: inherit;
-      font-size: 1rem;
-      font-weight: 600;
-      min-height: 48px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      min-height: 46px;
+      padding: 0 14px;
       border-radius: 999px;
       display: flex;
       align-items: center;
       justify-content: center;
+      white-space: nowrap;
       text-decoration: none;
       cursor: pointer;
     }
-    #listen {
-      background: transparent;
-      color: var(--mint);
-      border: 1px solid var(--mint);
-      box-shadow: 0 0 14px var(--mint-soft) inset, 0 0 12px var(--mint-soft);
+    #listen, #askBtn {
+      background: rgba(10, 16, 18, 0.55);
+      color: #e6fffa;
+      border: 0;
+      box-shadow: inset 0 0 0 1px rgba(134, 240, 220, 0.55), 0 0 12px var(--mint-soft);
+      backdrop-filter: blur(8px);
     }
-    #listen:disabled { opacity: 0.6; cursor: default; }
+    #listen { flex: 1 1 auto; }
+    #listen.playing, #askBtn.playing, #askBtn[aria-expanded="true"] { background: var(--mint-soft); }
     .save {
       background: var(--yellow);
       color: #1b1600;
       border: 0;
+      flex: 0 0 auto;
       animation: pulse 2.4s ease-in-out infinite;
     }
+
+    .asks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 20px;
+      background: rgba(5, 10, 12, 0.82);
+      backdrop-filter: blur(10px);
+      box-shadow: inset 0 0 0 1px rgba(134, 240, 220, 0.3), 0 10px 30px rgba(0, 0, 0, 0.5);
+      animation: asksIn 0.22s ease-out;
+    }
+    .asks[hidden] { display: none; }
+    @keyframes asksIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .ask {
+      min-height: 44px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      line-height: 1.2;
+      white-space: normal;
+      color: #e6fffa;
+      background: transparent;
+      border: 0;
+      box-shadow: inset 0 0 0 1px rgba(134, 240, 220, 0.45);
+    }
+    .ask:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
     @keyframes pulse {
       0%, 100% { box-shadow: 0 0 6px rgba(255, 216, 74, 0.35); }
       50% { box-shadow: 0 0 22px rgba(255, 216, 74, 0.75); }
@@ -217,11 +265,14 @@
       <div class="disc"></div>
     </div>
 
-    <div class="actions">
-      <button id="listen" type="button">Tap to hear me</button>
-      <a class="save" id="save" href="linda-giorgi.vcf" download="Linda-Giorgi.vcf">Save contact</a>
+    <div class="dock">
+      <div class="asks" id="asks" aria-label="Ask me a question" hidden></div>
+      <div class="row">
+        <button id="listen" type="button">Tap to hear me</button>
+        <a class="save" id="save" href="linda-giorgi.vcf" download="Linda-Giorgi.vcf">Save contact</a>
+        <button id="askBtn" type="button" aria-expanded="false" aria-controls="asks">Ask me</button>
+      </div>
     </div>
-
   </main>
 
   <script>
@@ -229,6 +280,14 @@
     const CARD = {
       name: 'Linda Giorgi',
       role: 'Senior Frontend Engineer & Frontend Architect',
+      // domande veloci: testo del bottone + file audio con la risposta (i testi da leggere sono nel README)
+      questions: [
+        { q: 'What do you do?', audio: 'assets/q1.m4a' },
+        { q: 'What have you built?', audio: 'assets/q2.m4a' },
+        { q: 'How do you work with a team?', audio: 'assets/q3.m4a' },
+        { q: 'What about AI?', audio: 'assets/q4.m4a' },
+        { q: 'Are you available?', audio: 'assets/q5.m4a' },
+      ],
       // side: 'left' o 'right' = da che lato dell'ologramma sta il tondo; icon: linkedin | github | instagram | cv
       links: [
         { label: 'LinkedIn', href: 'https://www.linkedin.com/in/giorgi-linda/', icon: 'linkedin', side: 'right' },
@@ -479,25 +538,64 @@
     requestAnimationFrame(draw);
 
     // ---------- voce ----------
-    const listen = document.getElementById('listen');
-    const voice = new Audio('assets/hello.m4a');
-    voice.preload = 'auto';
+    // un solo audio alla volta: il saluto e le risposte alle domande veloci
+    let playing = null;
 
-    listen.addEventListener('click', async () => {
+    function stopVoice() {
+      if (!playing) return;
+      playing.audio.pause();
+      playing.reset();
+      playing = null;
+    }
+
+    async function speak(src, btn, { busy, done, restartVideo } = {}) {
+      stopVoice();
+      const idle = btn.textContent;
+      const audio = new Audio(src);
       try {
-        voice.currentTime = 0;
-        video.currentTime = 0; // il saluto nel video cade intorno ai 3-4 secondi
-        await voice.play();
-        listen.disabled = true;
-        listen.textContent = 'Speaking…';
-        voice.onended = () => {
-          listen.disabled = false;
-          listen.textContent = 'Hear me again';
-        };
+        if (restartVideo) video.currentTime = 0; // il saluto nel video cade intorno ai 3-4 secondi
+        await audio.play();
       } catch (err) {
-        listen.textContent = 'Voice coming soon';
+        // file non ancora caricato (o riproduzione bloccata)
+        btn.textContent = 'Voice coming soon';
+        setTimeout(() => { btn.textContent = idle; }, 2000);
+        return;
       }
-    });
+      btn.classList.add('playing');
+      if (busy) btn.textContent = busy;
+      const reset = (text) => { btn.classList.remove('playing'); btn.textContent = text; };
+      playing = { audio, reset: () => reset(idle) };
+      audio.onended = () => { reset(done || idle); playing = null; };
+    }
+
+    const listen = document.getElementById('listen');
+    listen.addEventListener('click', () =>
+      speak('assets/hello.m4a', listen, { busy: 'Speaking…', done: 'Hear me again', restartVideo: true }));
+
+    // domande veloci: il bottone "Ask me" apre il pannello; scelta una domanda il pannello si chiude
+    // e l'ologramma risponde (lo stato "Speaking…" resta sul bottone "Ask me")
+    const asks = document.getElementById('asks');
+    const askBtn = document.getElementById('askBtn');
+    const dock = document.querySelector('.dock');
+    function toggleAsks(open) {
+      asks.hidden = !open;
+      askBtn.setAttribute('aria-expanded', String(open));
+    }
+    askBtn.addEventListener('click', () => toggleAsks(asks.hidden));
+    document.addEventListener('click', (e) => { if (!asks.hidden && !dock.contains(e.target)) toggleAsks(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') toggleAsks(false); });
+
+    for (const item of CARD.questions) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'ask';
+      b.textContent = item.q;
+      b.addEventListener('click', () => {
+        toggleAsks(false);
+        speak(item.audio, askBtn, { busy: 'Speaking…' });
+      });
+      asks.appendChild(b);
+    }
   </script>
 </body>
 </html>

@@ -38,4 +38,18 @@ Aprire l'indirizzo `http://localhost:...` (non il file dal disco: il canvas non 
 In cima allo `<script>`: `DISC_MS` (il disco si allarga da puntino a cerchio) e `RISE_MS` (l'ologramma sale dal centro del disco). La polvere si regola con `DUST_COUNT` e, nell'oggetto `dust`, con `vy` (salita), `vx` (deriva) e `amp`/`freq` (ondeggiamento).
 
 ## Link social
-Sono i tondi ai lati dell'ologramma: si configurano in `CARD.links` (`icon`: linkedin, github o instagram; `side`: left o right). Escono dal centro del disco mentre l'ologramma sale. Loghi: Simple Icons (CC0), LinkedIn disegnato a mano.
+Sono i tondi ai lati dell'ologramma: si configurano in `CARD.links` (`icon`: linkedin, github, instagram o cv; `side`: left o right). Escono dal centro del disco mentre l'ologramma sale. Loghi: Simple Icons (CC0), LinkedIn disegnato a mano.
+
+## Domande veloci: audio da registrare
+Ogni bottone riproduce un file in `assets/`. Finche' un file manca, il bottone mostra "Voice coming soon". I testi sono in inglese, circa 10-15 secondi l'uno (mezzo secondo di silenzio all'inizio e alla fine).
+
+- `q1.m4a` - What do you do?
+  "I'm a senior frontend engineer and architect based in Munich. I've spent over fifteen years building large e-commerce frontends with React, TypeScript, Next.js and Shopify. I care about how things work, and how they look and feel."
+- `q2.m4a` - What have you built?
+  "At Rebike I merged three codebases into one Nx monorepo, with four apps and seven shared libraries. Before that, I owned the product page at Zooplus, in 30 countries."
+- `q3.m4a` - How do you work with a team?
+  "I've been a team lead and a Scrum Master, and I've mentored juniors at Zooplus and Rebike. I like writing decisions down, so the team doesn't have to guess why something was built a certain way."
+- `q4.m4a` - What about AI?
+  "I'm moving toward AI engineering, and I use coding agents every day. I use them to go faster, and I still review everything myself."
+- `q5.m4a` - Are you available?
+  "I can start as soon as possible. You can save my contact below, or find my CV and my LinkedIn right here on the card."
