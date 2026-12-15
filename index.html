@@ -3,40 +3,465 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#05080a" />
   <title>Linda Giorgi</title>
   <style>
-    :root { --mint: #7dffc4; --bg: #05080a; }
+    :root {
+      --mint: #86f0dc;
+      --mint-soft: rgba(134, 240, 220, 0.18);
+      --bg: #05080a;
+      --yellow: #ffd84a;
+    }
     * { box-sizing: border-box; }
-    html, body { margin: 0; height: 100%; background: var(--bg); color: var(--mint); font-family: system-ui, sans-serif; }
-    main { height: 100%; display: grid; place-items: center; position: relative; overflow: hidden; }
-    #hologram { max-height: 80vh; aspect-ratio: 9 / 16; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--mint);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    main {
+      min-height: 100dvh;
+      max-width: 430px;
+      margin: 0 auto;
+      padding: 12px 20px calc(20px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* ---------- palco ---------- */
+    .stage {
+      position: relative;
+      width: 100%;
+      max-height: 62dvh;
+      aspect-ratio: 9 / 16;
+      margin-top: 4px;
+      margin-bottom: 20px;
+    }
     #src { display: none; }
-    button { font: inherit; }
-    /* TODO stage 2-3: bottoni "Tocca per ascoltarmi" e "Salva contatto" */
+    #dots {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      filter: drop-shadow(0 0 4px rgba(134, 240, 220, 0.6));
+    }
+    /* fascio di luce che sale dal disco */
+    .beam {
+      position: absolute;
+      left: 4%;
+      right: 4%;
+      bottom: 3%;
+      top: 2%;
+      z-index: 1;
+      clip-path: polygon(24% 100%, 76% 100%, 100% 0, 0 0);
+      background: linear-gradient(to top, rgba(134, 240, 220, 0.38), rgba(134, 240, 220, 0.08) 70%, transparent);
+      transform-origin: 50% 100%;
+      transform: scaleY(0);
+    }
+    /* disco proiettore con anelli concentrici */
+    .disc {
+      position: absolute;
+      left: 2%;
+      right: 2%;
+      bottom: -3%;
+      height: 11%;
+      z-index: 1;
+      border-radius: 50%;
+      background:
+        radial-gradient(ellipse at center, #e6fff9 0 3%, rgba(134, 240, 220, 0.95) 5%, transparent 9%),
+        repeating-radial-gradient(ellipse closest-side at center, rgba(134, 240, 220, 0.9) 0 2%, rgba(4, 16, 18, 0.96) 2% 14%);
+      border: 1px solid rgba(134, 240, 220, 0.85);
+      box-shadow: 0 0 26px rgba(134, 240, 220, 0.5), 0 0 60px rgba(134, 240, 220, 0.2);
+      opacity: 0;
+    }
+    /* all'avvio il disco parte come un puntino e si allarga */
+    .disc.on { animation: discOpen 0.9s cubic-bezier(0.2, 0.8, 0.25, 1) forwards; }
+    @keyframes discOpen {
+      0%   { transform: scale(0.03, 0.12); opacity: 1; }
+      100% { transform: scale(1, 1); opacity: 1; }
+    }
+    /* scan line fisse + barra che scende */
+    .scan {
+      position: absolute;
+      inset: 0;
+      z-index: 4;
+      pointer-events: none;
+      background: repeating-linear-gradient(to bottom, rgba(5, 8, 10, 0.35) 0 1px, transparent 1px 3px);
+      overflow: hidden;
+    }
+    .scan::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 14%;
+      top: -14%;
+      background: linear-gradient(to bottom, transparent, rgba(134, 240, 220, 0.09), transparent);
+      animation: sweep 4.5s linear infinite;
+    }
+    @keyframes sweep { to { top: 100%; } }
+
+    /* ---------- link social: tondi ai lati, escono dal centro del disco ---------- */
+    .orb {
+      position: absolute;
+      z-index: 5;
+      width: 15%;
+      max-width: 62px;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(circle at 50% 35%, #12191c, #050809);
+      border: 2px solid var(--c);
+      box-shadow: 0 0 14px var(--c), 0 0 4px var(--c) inset;
+      opacity: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .orb svg { width: 52%; height: 52%; }
+    .orb.left { left: 4%; }
+    .orb.right { right: 4%; }
+    .orb:active { transform: scale(0.94); }
+
+    /* ---------- testi e bottoni ---------- */
+    .who { text-align: center; line-height: 1.25; }
+    .who h1 { margin: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: 0.02em; }
+    .who p { margin: 2px 0 0; font-size: 0.9rem; opacity: 0.75; }
+
+    .actions { width: 100%; display: grid; gap: 10px; }
+    button, .save {
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      min-height: 48px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    #listen {
+      background: transparent;
+      color: var(--mint);
+      border: 1px solid var(--mint);
+      box-shadow: 0 0 14px var(--mint-soft) inset, 0 0 12px var(--mint-soft);
+    }
+    #listen:disabled { opacity: 0.6; cursor: default; }
+    .save {
+      background: var(--yellow);
+      color: #1b1600;
+      border: 0;
+      animation: pulse 2.4s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 6px rgba(255, 216, 74, 0.35); }
+      50% { box-shadow: 0 0 22px rgba(255, 216, 74, 0.75); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scan::after, .save { animation: none; }
+      .disc { opacity: 1; }
+      .beam { transform: none; }
+    }
   </style>
 </head>
 <body>
   <main>
-    <!-- sorgente nascosta: il video viene letto frame per frame -->
-    <video id="src" src="assets/me.mp4" muted loop playsinline></video>
+    <div class="stage">
+      <div class="beam"></div>
+      <video id="src" src="assets/me.mp4" muted loop playsinline autoplay crossorigin="anonymous"></video>
+      <canvas id="dots"></canvas>
+      <div class="scan"></div>
+      <div class="disc"></div>
+    </div>
 
-    <!-- TODO stage 1: disco proiettore + fascio di luce (CSS) -->
-    <canvas id="hologram"></canvas>
+    <div class="who">
+      <h1 id="name">Linda Giorgi</h1>
+      <p id="role">Senior Frontend Developer</p>
+    </div>
 
-    <!-- TODO stage 2: <audio src="assets/hello.m4a"> + bottone -->
-    <!-- TODO stage 3: link a me.vcf -->
+    <div class="actions">
+      <button id="listen" type="button">Tocca per ascoltarmi</button>
+      <a class="save" id="save" href="linda-giorgi.vcf" download="Linda-Giorgi.vcf">Salva contatto</a>
+    </div>
+
   </main>
 
   <script>
-    const video = document.getElementById('src');
-    const canvas = document.getElementById('hologram');
-    const ctx = canvas.getContext('2d');
+    // ---------- dati della card (modifica qui) ----------
+    const CARD = {
+      name: 'Linda Giorgi',
+      role: 'Senior Frontend Developer',
+      // side: 'left' o 'right' = da che lato dell'ologramma sta il tondo; icon: linkedin | github | instagram
+      links: [
+        { label: 'LinkedIn', href: 'https://www.linkedin.com/in/giorgi-linda/', icon: 'linkedin', side: 'right' },
+        { label: 'GitHub', href: 'https://github.com/giorgilinda', icon: 'github', side: 'left' },
+        // { label: 'Instagram', href: 'https://instagram.com/giorgilinda', icon: 'instagram', side: 'left' },
+      ],
+    };
 
-    // TODO stage 1:
-    // 1. play del video (muted) e disegno su canvas piccolo (~120x200)
-    // 2. getImageData, colore sfondo campionato su piu punti
-    // 3. punti menta dove il pixel differisce dallo sfondo
-    // 4. flicker, scan line, polvere
+    // ---------- impostazioni dell'effetto (modifica qui) ----------
+    const W = 180;              // colonne lette dal video (9:16)
+    const H = 320;              // righe lette dal video
+    const SCALE = 3;            // pixel del canvas grande per ogni pixel letto
+    const DOT = 2.3;            // lato di ogni punto (piu' piccolo di SCALE = punti separati)
+    const THRESHOLD = 50;       // distanza dallo sfondo oltre la quale il pixel fa parte della figura
+    const CHROMA_WEIGHT = 2;    // quanto conta il colore nel riconoscere la figura (0 = solo luminosita')
+    const LUM_DARK = 25;        // luminosita' del video sotto cui il punto e' al minimo (quasi nero)
+    const LUM_LIGHT = 190;      // luminosita' sopra cui il punto e' al massimo (bianco-ghiaccio): piu' basso = viso piu' chiaro
+    const EDGE_BOOST_T = 45;    // dettagli netti (occhiali, occhi, labbra, zip) piu' luminosi
+    const EDGE_BOOST = 3;       // di quante tonalita' li schiarisco
+    const LEVELS = 10;          // quante tonalita' nella scala
+    const DARK_COLOR = [6, 42, 40];       // toni scuri
+    const MID_COLOR = [60, 205, 190];     // toni medi
+    const LIGHT_COLOR = [232, 255, 251];  // toni chiari
+    const OUTLINE_COLOR = '#c4fff4';      // contorno
+    const DUST_COUNT = 90;      // granelli di polvere
+    const GLITCH_H = Math.round(H * 0.04); // altezza della fascia che scivola
+    const FPS = 30;
+    const DISC_MS = 900;        // il disco si allarga da puntino a cerchio
+    const RISE_MS = 2400;       // poi l'ologramma sale dal centro del disco verso l'alto
+    const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    // scala di colori: da LEVELS tonalita' scure a chiare, piu' opache quelle chiare
+    const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+    const TONES = Array.from({ length: LEVELS }, (_, n) => {
+      const t = n / (LEVELS - 1);
+      const c = t < 0.55 ? mix(DARK_COLOR, MID_COLOR, t / 0.55) : mix(MID_COLOR, LIGHT_COLOR, (t - 0.55) / 0.45);
+      return { color: `rgb(${c[0]}, ${c[1]}, ${c[2]})`, alpha: 0.5 + 0.5 * t };
+    });
+
+    // ---------- testo ----------
+    document.getElementById('name').textContent = CARD.name;
+    document.getElementById('role').textContent = CARD.role;
+    // loghi (Simple Icons, licenza CC0); LinkedIn disegnato a mano perche' non e' piu' nella libreria
+    const ICONS = {
+      linkedin: { color: '#2f8fff', svg: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#0a66c2"/><g fill="#fff"><circle cx="6.9" cy="7.1" r="1.8"/><rect x="5.3" y="10" width="3.2" height="8.7"/><path d="M10.4 10h3v1.3c.5-.9 1.6-1.5 2.9-1.5 2.5 0 3.3 1.6 3.3 3.9v5H16.5v-4.4c0-1.1-.3-1.8-1.3-1.8s-1.6.8-1.6 1.8v4.4h-3.2z"/></g></svg>' },
+      github: { color: '#e8f1ef', svg: '<svg viewBox="0 0 24 24"><path fill="#fff" d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>' },
+      instagram: { color: '#ff3d77', svg: '<svg viewBox="0 0 24 24"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".65" stop-color="#d62976"/><stop offset="1" stop-color="#962fbf"/></linearGradient></defs><path fill="url(#ig)" d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg>' },
+    };
+
+    // tondi social: sul palco, 3 per lato al massimo, uno sotto l'altro
+    const stageEl = document.querySelector('.stage');
+    const orbs = [];
+    const count = { left: 0, right: 0 };
+    for (const l of CARD.links) {
+      const ic = ICONS[l.icon];
+      if (!ic) continue;
+      const a = document.createElement('a');
+      a.className = 'orb ' + l.side;
+      a.href = l.href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.setAttribute('aria-label', l.label);
+      a.style.setProperty('--c', ic.color);
+      a.style.top = (70 + count[l.side]++ * 14) + '%';
+      a.innerHTML = ic.svg;
+      stageEl.appendChild(a);
+      orbs.push(a);
+    }
+
+    // escono dal centro del disco: partono piccoli e fermi li', poi volano al loro posto
+    function launchOrbs(delay) {
+      const d = document.querySelector('.disc').getBoundingClientRect();
+      const cx = d.left + d.width / 2, cy = d.top + d.height / 2;
+      orbs.forEach((el, i) => {
+        if (REDUCED) { el.style.opacity = 1; return; }
+        const r = el.getBoundingClientRect();
+        const dx = cx - (r.left + r.width / 2), dy = cy - (r.top + r.height / 2);
+        el.animate([
+          { transform: `translate(${dx}px, ${dy}px) scale(0.05)`, opacity: 0 },
+          { transform: `translate(${dx * 0.55}px, ${dy * 0.55}px) scale(0.6)`, opacity: 1, offset: 0.35 },
+          { transform: 'translate(0, 0) scale(1.08)', opacity: 1, offset: 0.85 },
+          { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+        ], { duration: 1100, delay: delay + i * 180, easing: 'cubic-bezier(0.25, 0.8, 0.3, 1)', fill: 'both' });
+      });
+    }
+
+    // ---------- canvas ----------
+    const video = document.getElementById('src');
+    const dots = document.getElementById('dots');
+    const dctx = dots.getContext('2d');
+    dots.width = W * SCALE;
+    dots.height = H * SCALE;
+
+    // canvas piccolo, fuori dalla pagina: serve solo a leggere i pixel
+    const probe = document.createElement('canvas');
+    probe.width = W;
+    probe.height = H;
+    const pctx = probe.getContext('2d', { willReadFrequently: true });
+
+    const lum = new Uint8Array(W * H);
+    const mask = new Uint8Array(W * H);
+
+    // polvere che galleggia: sale, ondeggia di lato e ogni tanto cambia direzione
+    const dust = Array.from({ length: DUST_COUNT }, () => ({
+      x: Math.random() * dots.width,
+      y: Math.random() * dots.height,
+      vy: 0.3 + Math.random() * 0.9,
+      vx: (Math.random() - 0.5) * 0.5,
+      r: 0.6 + Math.random() * 1.4,
+      a: 0.15 + Math.random() * 0.5,
+      amp: 0.4 + Math.random() * 0.9,   // ampiezza dell'ondeggiamento
+      freq: 0.6 + Math.random() * 1.6,  // velocita' dell'ondeggiamento
+      ph: Math.random() * Math.PI * 2,
+    }));
+
+    // avvio: parte al primo fotogramma disegnato
+    const disc = document.querySelector('.disc');
+    const beam = document.querySelector('.beam');
+    let introStart = null;
+    const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
+
+    let glitchY = -1;
+    let glitchRows = 0;
+    let glitchDx = 0;
+    let last = 0;
+    let frame = 0;
+
+    function draw(now) {
+      requestAnimationFrame(draw);
+      if (now - last < 1000 / FPS) return;
+      last = now;
+      if (video.readyState < 2) return;
+      frame++;
+
+      // intro: 0..1 = quanto dell'ologramma e' apparso (dal basso verso l'alto)
+      let reveal = 1;
+      if (!REDUCED) {
+        if (introStart === null) { introStart = now; disc.classList.add('on'); launchOrbs(DISC_MS + RISE_MS * 0.6); }
+        reveal = ease(Math.min(1, Math.max(0, (now - introStart - DISC_MS) / RISE_MS)));
+      } else {
+        disc.style.opacity = 1;
+        if (introStart === null) { introStart = now; launchOrbs(0); }
+      }
+      beam.style.transform = `scaleY(${reveal})`;
+      const front = Math.floor(H * (1 - reveal)); // riga del video da cui in giu' si vede
+
+      pctx.drawImage(video, 0, 0, W, H);
+      const { data } = pctx.getImageData(0, 0, W, H);
+
+      dctx.clearRect(0, 0, dots.width, dots.height);
+
+      // flicker e piccolo calo di intensita' quando il loop riparte
+      let mul = 0.9 + Math.random() * 0.1;
+      if (Math.random() < 0.02) mul = 0.6;
+      if (video.duration) {
+        const edge = Math.min(video.currentTime, video.duration - video.currentTime);
+        if (edge < 0.25) mul *= 0.55 + (edge / 0.25) * 0.45;
+      }
+
+      // ogni tanto una fascia di righe scivola di lato per un attimo
+      if (glitchRows > 0) {
+        glitchRows--;
+      } else if (Math.random() < 0.015) {
+        glitchY = Math.floor(Math.random() * (H - GLITCH_H));
+        glitchRows = 2;
+        glitchDx = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 4);
+      }
+
+      // passo 1: maschera della figura (diversa dallo sfondo) e luminosita'
+      for (let y = 0; y < H; y++) {
+        const row = y * W * 4;
+        // sfondo della riga: pixel vicino al bordo sinistro e destro (la sfumatura cambia in basso)
+        const lr = data[row + 8], lg = data[row + 9], lb = data[row + 10];
+        const rr = data[row + (W - 3) * 4], rg = data[row + (W - 3) * 4 + 1], rb = data[row + (W - 3) * 4 + 2];
+        for (let x = 0; x < W; x++) {
+          const i = row + x * 4;
+          const t = x / (W - 1);
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          // distanza dallo sfondo + un po' di peso al colore: la pelle ha una luminosita'
+          // vicina al grigio dello sfondo, ma e' rosata, quindi con la sola luminosita' il viso sparirebbe
+          const chroma = Math.max(r, g, b) - Math.min(r, g, b);
+          const diff = Math.abs(r - (lr + (rr - lr) * t)) + Math.abs(g - (lg + (rg - lg) * t)) +
+                       Math.abs(b - (lb + (rb - lb) * t)) + chroma * CHROMA_WEIGHT;
+          const p = y * W + x;
+          mask[p] = diff > THRESHOLD ? 1 : 0;
+          lum[p] = (r + g + b) / 3;
+        }
+      }
+
+      // passo 2: ogni pixel della figura diventa un punto, in una tonalita' che segue la
+      // luminosita' del video (pelle chiara, ombre, vestiti scuri), piu' un contorno luminoso
+      const outline = new Path2D();
+      const layers = TONES.map(() => new Path2D());
+
+      for (let y = Math.max(1, front); y < H - 1; y++) {
+        const dx = glitchRows > 0 && y >= glitchY && y < glitchY + GLITCH_H ? glitchDx : 0;
+        for (let x = 1; x < W - 1; x++) {
+          const p = y * W + x;
+          if (!mask[p]) continue;
+          const cx = x * SCALE + SCALE / 2 + dx;
+          const cy = y * SCALE + SCALE / 2;
+
+          if (!mask[p - 1] || !mask[p + 1] || !mask[p - W] || !mask[p + W]) {
+            outline.rect(cx - DOT * 0.6, cy - DOT * 0.6, DOT * 1.2, DOT * 1.2);
+            continue;
+          }
+          const t = Math.min(1, Math.max(0, (lum[p] - LUM_DARK) / (LUM_LIGHT - LUM_DARK)));
+          let n = Math.round(t * (LEVELS - 1));
+          const g = Math.abs(lum[p + 1] - lum[p - 1]) + Math.abs(lum[p + W] - lum[p - W]);
+          if (g > EDGE_BOOST_T) n = Math.min(LEVELS - 1, n + EDGE_BOOST);
+          if (reveal < 1 && y - front < 5) n = LEVELS - 1; // fronte luminoso mentre sale
+          layers[n].rect(cx - DOT / 2, cy - DOT / 2, DOT, DOT);
+        }
+      }
+
+      for (let n = 0; n < LEVELS; n++) {
+        dctx.globalAlpha = TONES[n].alpha * mul;
+        dctx.fillStyle = TONES[n].color;
+        dctx.fill(layers[n]);
+      }
+      dctx.globalAlpha = mul;
+      dctx.fillStyle = OUTLINE_COLOR;
+      dctx.fill(outline);
+
+      // polvere
+      dctx.fillStyle = '#c8fff2';
+      const t = now / 1000;
+      for (const p of dust) {
+        p.y -= p.vy;
+        p.x += p.vx + Math.sin(t * p.freq + p.ph) * p.amp;
+        if (p.y < -4) { p.y = dots.height + 4; p.x = Math.random() * dots.width; }
+        if (p.x < -4) p.x = dots.width + 4;
+        if (p.x > dots.width + 4) p.x = -4;
+        if (p.y < front * SCALE) continue; // la polvere appare solo dove e' gia' arrivata la luce
+        dctx.globalAlpha = p.a * mul;
+        dctx.beginPath();
+        dctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        dctx.fill();
+      }
+      dctx.globalAlpha = 1;
+    }
+
+    video.play().catch(() => {});
+    requestAnimationFrame(draw);
+
+    // ---------- voce ----------
+    const listen = document.getElementById('listen');
+    const voice = new Audio('assets/hello.m4a');
+    voice.preload = 'auto';
+
+    listen.addEventListener('click', async () => {
+      try {
+        voice.currentTime = 0;
+        video.currentTime = 0; // il saluto nel video cade intorno ai 3-4 secondi
+        await voice.play();
+        listen.disabled = true;
+        listen.textContent = 'Sto parlando…';
+        voice.onended = () => {
+          listen.disabled = false;
+          listen.textContent = 'Riascoltami';
+        };
+      } catch (err) {
+        listen.textContent = 'Voce in arrivo';
+      }
+    });
   </script>
 </body>
 </html>
