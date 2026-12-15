@@ -58,8 +58,10 @@
       bottom: 3%;
       top: 2%;
       z-index: 1;
-      clip-path: polygon(24% 100%, 76% 100%, 100% 0, 0 0);
-      background: linear-gradient(to top, rgba(134, 240, 220, 0.38), rgba(134, 240, 220, 0.08) 70%, transparent);
+      clip-path: polygon(30% 100%, 70% 100%, 100% 0, 0 0);
+      background: linear-gradient(to top, rgba(143, 247, 228, 0.42), rgba(143, 247, 228, 0.14) 45%, rgba(143, 247, 228, 0) 95%);
+      mix-blend-mode: screen;
+      filter: blur(6px);
       transform-origin: 50% 100%;
       transform: scaleY(0);
     }
@@ -110,15 +112,17 @@
     .orb {
       position: absolute;
       z-index: 5;
-      width: 15%;
-      max-width: 62px;
+      width: 12%;
+      max-width: 56px;
       aspect-ratio: 1;
       border-radius: 50%;
       display: grid;
       place-items: center;
-      background: radial-gradient(circle at 50% 35%, #12191c, #050809);
-      border: 2px solid var(--c);
-      box-shadow: 0 0 14px var(--c), 0 0 4px var(--c) inset;
+      background: rgba(6, 12, 14, 0.7);
+      box-shadow:
+        inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, transparent),
+        0 0 20px color-mix(in srgb, var(--c) 42%, transparent),
+        0 0 5px color-mix(in srgb, var(--c) 50%, transparent);
       opacity: 0;
       -webkit-tap-highlight-color: transparent;
     }
@@ -126,11 +130,27 @@
     .orb.left { left: 4%; }
     .orb.right { right: 4%; }
     .orb:active { transform: scale(0.94); }
+    /* galleggiano piano: la proprieta' `translate` si somma al `transform` del volo iniziale */
+    .orb { animation: bob var(--dur, 5.5s) ease-in-out var(--del, 0s) infinite; }
+    @keyframes bob {
+      0%, 100% { translate: 0 0; }
+      25%      { translate: 5px -7px; }
+      50%      { translate: -4px -3px; }
+      75%      { translate: -6px 6px; }
+    }
 
     /* ---------- testi e bottoni ---------- */
     .who { text-align: center; line-height: 1.25; }
-    .who h1 { margin: 0; font-size: 1.35rem; font-weight: 600; letter-spacing: 0.02em; }
-    .who p { margin: 2px 0 0; font-size: 0.9rem; opacity: 0.75; }
+    .who { display: flex; flex-direction: column; }
+    .who h1 {
+      margin: 0; font-size: 2rem; font-weight: 900; letter-spacing: 0.01em; line-height: 1; text-transform: uppercase;
+      color: #effffc;
+      text-shadow: 0 0 16px rgba(143, 247, 228, 0.9), 0 0 3px #8ff7e4, 0 2px 6px rgba(0, 0, 0, 0.5);
+    }
+    .who p {
+      order: -1; margin: 0 0 6px; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--yellow); text-shadow: 0 0 10px rgba(255, 210, 63, 0.7), 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
 
     .actions { width: 100%; display: grid; gap: 10px; }
     button, .save {
@@ -167,22 +187,23 @@
       .scan::after, .save { animation: none; }
       .disc { opacity: 1; }
       .beam { transform: none; }
+      .orb { animation: none; }
     }
   </style>
 </head>
 <body>
   <main>
+    <div class="who">
+      <h1 id="name"></h1>
+      <p id="role"></p>
+    </div>
+
     <div class="stage">
       <div class="beam"></div>
       <video id="src" src="assets/me.mp4" muted loop playsinline autoplay crossorigin="anonymous"></video>
       <canvas id="dots"></canvas>
       <div class="scan"></div>
       <div class="disc"></div>
-    </div>
-
-    <div class="who">
-      <h1 id="name"></h1>
-      <p id="role"></p>
     </div>
 
     <div class="actions">
@@ -262,7 +283,9 @@
       a.rel = 'noopener';
       a.setAttribute('aria-label', l.label);
       a.style.setProperty('--c', ic.color);
-      a.style.top = (60 + count[l.side]++ * 20) + '%';
+      a.style.top = (60 + count[l.side]++ * 20 + (l.side === 'right' ? 2 : 0)) + '%';
+      a.style.setProperty('--dur', (4.6 + Math.random() * 2.4).toFixed(1) + 's'); // ognuno col suo ritmo
+      a.style.setProperty('--del', '-' + (Math.random() * 5).toFixed(1) + 's');
       a.innerHTML = ic.svg;
       stageEl.appendChild(a);
       orbs.push(a);
