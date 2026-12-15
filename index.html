@@ -33,7 +33,7 @@
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-    main { position: fixed; inset: 0; --dock: calc(96px + env(safe-area-inset-bottom)); --title: clamp(72px, 11dvh, 96px); }
+    main { position: fixed; inset: 0; --dock: calc(96px + env(safe-area-inset-bottom)); --title: clamp(72px, 11dvh, 96px); --colw: min(100vw, max(340px, calc((100dvh - var(--dock) - var(--title)) * 9 / 16))); }
 
     /* ---------- palco ---------- */
     /* l'ologramma riempie lo schermo: largo quanto lo schermo, o quanto permette l'altezza, sopra la riga dei bottoni */
@@ -45,7 +45,7 @@
       width: min(100vw, calc((100dvh - var(--dock) - var(--title)) * 9 / 16));
       aspect-ratio: 9 / 16;
     }
-    #src { display: none; }
+    #src, .clip { display: none; }
     #dots {
       position: absolute;
       inset: 0;
@@ -149,6 +149,8 @@
       top: max(14px, env(safe-area-inset-top));
       left: 0;
       right: 0;
+      width: var(--colw);
+      margin: 0 auto;
       z-index: 6;
       pointer-events: none;
       text-align: center;
@@ -222,8 +224,67 @@
       box-shadow: inset 0 0 0 1px rgba(134, 240, 220, 0.3), 0 10px 30px rgba(0, 0, 0, 0.5);
       animation: asksIn 0.22s ease-out;
     }
-    .asks[hidden] { display: none; }
+    .asks[hidden], .caption[hidden] { display: none; }
+    /* sottotitoli: il testo di quello che dico, mentre parlo (o al posto dell'audio) */
+    .caption {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 0;
+      padding: 10px 10px 10px 14px;
+      border-radius: 16px;
+      text-align: center;
+      font-size: 0.9rem;
+      line-height: 1.4;
+      color: #e6fffa;
+      background: rgba(5, 10, 12, 0.84);
+      backdrop-filter: blur(10px);
+      box-shadow: inset 0 0 0 1px rgba(134, 240, 220, 0.3), 0 8px 24px rgba(0, 0, 0, 0.5);
+      animation: asksIn 0.22s ease-out;
+    }
     @keyframes asksIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    .caption p { margin: 0; flex: 1; }
+    #captionClose {
+      flex: 0 0 auto;
+      width: 28px;
+      min-height: 28px;
+      padding: 0;
+      display: grid;
+      place-items: center;
+      align-self: center;
+      color: #e6fffa;
+      background: transparent;
+      border: 0;
+      box-shadow: inset 0 0 0 1px rgba(134, 240, 220, 0.45);
+    }
+    #captionClose svg { display: block; }
+    /* interruttore dei sottotitoli (CC), in alto a destra */
+    .cc {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      left: 50%;
+      margin-left: min(calc(var(--colw) / 2 + 10px), calc(50vw - 52px)); /* accanto alla colonna centrale (sui telefoni dentro), non all'angolo dello schermo */
+      z-index: 7;
+      width: 40px;
+      padding: 0;
+      min-width: 40px;
+      min-height: 32px;
+      border-radius: 9px;
+      font-size: 0.74rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: #06201c;
+      background: #8ff7e4;
+      border: 0;
+      box-shadow: 0 0 14px rgba(143, 247, 228, 0.45);
+    }
+    .cc[aria-pressed="false"] {
+      color: #bff7ee;
+      background: rgba(5, 10, 12, 0.7);
+      box-shadow: inset 0 0 0 1px rgba(134, 240, 220, 0.45);
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+    }
     .ask {
       min-height: 44px;
       padding: 8px 10px;
@@ -237,13 +298,19 @@
     }
     .ask:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
+    /* alla fine del saluto: "tocca qui per restare in contatto" */
+    .save.nudge { animation: nudge 0.8s ease-in-out infinite; }
+    @keyframes nudge {
+      0%, 100% { transform: scale(1);    box-shadow: 0 0 10px rgba(255, 216, 74, 0.5); }
+      50%      { transform: scale(1.08); box-shadow: 0 0 34px rgba(255, 216, 74, 0.95); }
+    }
     @keyframes pulse {
       0%, 100% { box-shadow: 0 0 6px rgba(255, 216, 74, 0.35); }
       50% { box-shadow: 0 0 22px rgba(255, 216, 74, 0.75); }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .scan::after, .save { animation: none; }
+      .scan::after, .save, .save.nudge { animation: none; }
       .disc { opacity: 1; }
       .beam { transform: none; }
       .orb { animation: none; }
@@ -265,7 +332,13 @@
       <div class="disc"></div>
     </div>
 
+    <button id="ccBtn" class="cc" type="button" aria-pressed="true" aria-label="Subtitles on" title="Subtitles">CC</button>
+
     <div class="dock">
+      <div class="caption" id="caption" hidden>
+        <p id="captionText" role="status" aria-live="polite"></p>
+        <button id="captionClose" type="button" aria-label="Close this subtitle"><svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2 2l8 8M10 2l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg></button>
+      </div>
       <div class="asks" id="asks" aria-label="Ask me a question" hidden></div>
       <div class="row">
         <button id="listen" type="button">Tap to hear me</button>
@@ -280,13 +353,42 @@
     const CARD = {
       name: 'Linda Giorgi',
       role: 'Senior Frontend Engineer & Frontend Architect',
-      // domande veloci: testo del bottone + file audio con la risposta (i testi da leggere sono nel README)
+      // video opzionali, tutti con la stessa inquadratura e lo stesso sfondo di assets/me.mp4 (il loop di base, sempre attivo).
+      // Se un file manca, quel momento resta sul loop di base: non serve crearli tutti subito.
+      //   greeting = saluto iniziale (parte con "Tap to hear me")
+      //   point    = mi abbasso e indico il bottone (parte a ctaAt, poi si torna al loop)
+      //   talk     = parlo (si ripete finche' dura la risposta a una domanda veloce)
+      // Una domanda puo' avere un suo video con `clip: 'nome'` (aggiungilo qui sotto con un nome nuovo).
+      videos: {
+        greeting: 'assets/greeting.mp4',
+        point: 'assets/point.mp4',
+        talk: 'assets/talk.mp4',
+      },
+      // saluto: file audio + secondo (in audio) in cui inizia la frase "tocca il bottone giallo";
+      // da li' l'ologramma indica il bottone (assets/point.mp4, se c'e') e "Save contact" si illumina. null = alla fine
+      greeting: {
+        audio: 'assets/hello.m4a',
+        text: "Hi, I'm Linda! I love creating, whether it's in code, on paper or with watercolors. Thanks for stopping by. Tap the yellow button below to save my contact, and let's stay in touch.",
+        clip: 'greeting', // video mentre dico il saluto (opzionale, vedi CARD.videos)
+        ctaAt: 7, // secondo dell'audio in cui parte "Tap the yellow button below" (senza audio: stessa posizione, al massimo a fine lettura)
+      },
+      // domande veloci: testo del bottone, file audio e testo della risposta (sottotitolo: si legge mentre parlo, o al posto dell'audio)
       questions: [
-        { q: 'What do you do?', audio: 'assets/q1.m4a' },
-        { q: 'What have you built?', audio: 'assets/q2.m4a' },
-        { q: 'How do you work with a team?', audio: 'assets/q3.m4a' },
-        { q: 'What about AI?', audio: 'assets/q4.m4a' },
-        { q: 'Are you available?', audio: 'assets/q5.m4a' },
+        { q: 'What do you do?',
+          audio: 'assets/q1.m4a',
+          text: "I'm a senior frontend engineer and architect based in Munich. I've spent over fifteen years building large e-commerce frontends with React, TypeScript, Next.js and Shopify. I care about how things work, and how they look and feel." },
+        { q: 'What have you built?',
+          audio: 'assets/q2.m4a',
+          text: "At Rebike I merged three codebases into one Nx monorepo, with four apps and seven shared libraries. Before that, I owned the product page at Zooplus, in 30 countries." },
+        { q: 'How do you work with a team?',
+          audio: 'assets/q3.m4a',
+          text: "I've been a team lead and a Scrum Master, and I've mentored juniors at Zooplus and Rebike. I like writing decisions down, so the team doesn't have to guess why something was built a certain way." },
+        { q: 'What about AI?',
+          audio: 'assets/q4.m4a',
+          text: "I'm moving toward AI engineering, and I use coding agents every day. I use them to go faster, and I still review everything myself." },
+        { q: 'Are you available?',
+          audio: 'assets/q5.m4a',
+          text: "I can start as soon as possible. You can save my contact below, or find my CV and my LinkedIn right here on the card." },
       ],
       // side: 'left' o 'right' = da che lato dell'ologramma sta il tondo; icon: linkedin | github | instagram | cv
       links: [
@@ -379,7 +481,21 @@
     }
 
     // ---------- canvas ----------
-    const video = document.getElementById('src');
+    const idleVideo = document.getElementById('src');   // loop principale
+    // clip opzionali (CARD.videos): create qui, nascoste; solo una alla volta alimenta l'ologramma
+    const clips = {};
+    for (const [name, src] of Object.entries(CARD.videos || {})) {
+      const v = document.createElement('video');
+      v.className = 'clip';
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = 'auto';
+      v.crossOrigin = 'anonymous';
+      v.src = src;
+      idleVideo.parentNode.appendChild(v);
+      clips[name] = v;
+    }
+    let video = idleVideo;                               // quella da cui leggo i pixel
     const dots = document.getElementById('dots');
     const dctx = dots.getContext('2d');
     dots.width = W * SCALE;
@@ -537,40 +653,100 @@
     video.play().catch(() => {});
     requestAnimationFrame(draw);
 
-    // ---------- voce ----------
-    // un solo audio alla volta: il saluto e le risposte alle domande veloci
-    let playing = null;
+    // torna al loop di base (che continua a girare in sottofondo)
+    function showIdle() {
+      for (const v of Object.values(clips)) { v.onended = null; v.pause(); }
+      video = idleVideo;
+      if (idleVideo.paused) idleVideo.play().catch(() => {});
+    }
+    // fa partire una clip dall'inizio; false se il file manca o non e' ancora pronto (si resta sul loop di base)
+    function playClip(name, { loop = false } = {}) {
+      const v = clips[name];
+      if (!v || v.error || v.readyState < 2) return false;
+      for (const o of Object.values(clips)) if (o !== v) { o.onended = null; o.pause(); }
+      v.loop = loop;
+      v.currentTime = 0;
+      v.onended = loop ? null : showIdle;
+      video = v;
+      v.play().catch(showIdle);
+      return true;
+    }
 
+    // ---------- voce e sottotitoli ----------
+    // un solo audio alla volta: il saluto e le risposte alle domande veloci.
+    // Il testo compare sempre come sottotitolo; se l'audio manca (o chi guarda non puo' ascoltarlo)
+    // resta visibile il tempo di leggerlo.
+    const caption = document.getElementById('caption');
+    let captionTimer = null;
+    const captionText = document.getElementById('captionText');
+    let captionsOn = true; // interruttore CC (se non c'e' audio il testo si vede comunque: e' la risposta)
+    let spokenText = ''; // il testo che si sta dicendo con l'audio, per riaccendere i CC a meta'
+    const ccBtn = document.getElementById('ccBtn');
+    function showCaption(text) { clearTimeout(captionTimer); captionText.textContent = text; caption.hidden = false; }
+    document.getElementById('captionClose').addEventListener('click', () => hideCaption()); // chiude solo il sottotitolo attuale
+    ccBtn.addEventListener('click', () => {
+      captionsOn = !captionsOn;
+      ccBtn.setAttribute('aria-pressed', String(captionsOn));
+      ccBtn.setAttribute('aria-label', captionsOn ? 'Subtitles on' : 'Subtitles off');
+      if (!captionsOn) hideCaption();
+      else if (spokenText) showCaption(spokenText);
+    });
+    function hideCaption(delay = 0) { clearTimeout(captionTimer); captionTimer = setTimeout(() => { caption.hidden = true; }, delay); }
+    const readingTime = (text) => Math.max(3, text.split(/\s+/).length / 2.6) * 1000; // circa 150 parole al minuto
+
+    let playing = null;
     function stopVoice() {
       if (!playing) return;
-      playing.audio.pause();
-      playing.reset();
+      playing.stop();
       playing = null;
     }
 
-    async function speak(src, btn, { busy, done, restartVideo } = {}) {
+    async function speak({ audio: src, text }, btn, { busy, done, clip, clipLoop, restartVideo, cueAt, onCue } = {}) {
       stopVoice();
       const idle = btn.textContent;
-      const audio = new Audio(src);
-      try {
-        if (restartVideo) video.currentTime = 0; // il saluto nel video cade intorno ai 3-4 secondi
-        await audio.play();
-      } catch (err) {
-        // file non ancora caricato (o riproduzione bloccata)
-        btn.textContent = 'Voice coming soon';
-        setTimeout(() => { btn.textContent = idle; }, 2000);
-        return;
-      }
+      showIdle();
+      const clipOn = clip ? playClip(clip, { loop: !!clipLoop }) : false;
+      if (!clipOn && restartVideo) idleVideo.currentTime = 0; // senza clip il saluto e' nel loop di base, intorno ai 3-4 secondi
+      const endVideo = () => { if (video !== clips.point) showIdle(); }; // la clip "indico il bottone" finisce da sola
+      let fired = false;
+      const fire = () => { if (!fired && onCue) { fired = true; onCue(); } };
+      const finish = (label) => { btn.classList.remove('playing'); btn.textContent = label; playing = null; };
+
       btn.classList.add('playing');
-      if (busy) btn.textContent = busy;
-      const reset = (text) => { btn.classList.remove('playing'); btn.textContent = text; };
-      playing = { audio, reset: () => reset(idle) };
-      audio.onended = () => { reset(done || idle); playing = null; };
+      const audio = new Audio(src);
+      let withSound = true;
+      try { await audio.play(); } catch (err) { withSound = false; } // file mancante o riproduzione bloccata
+
+      if (withSound) {
+        spokenText = text || '';
+        if (text && captionsOn) showCaption(text);
+        if (busy) btn.textContent = busy;
+        playing = { stop: () => { audio.pause(); spokenText = ''; finish(idle); hideCaption(); showIdle(); } };
+        audio.onended = () => { spokenText = ''; finish(done || idle); hideCaption(2500); fire(); endVideo(); };
+        if (cueAt != null) audio.addEventListener('timeupdate', () => { if (audio.currentTime >= cueAt) fire(); });
+      } else {
+        if (text) showCaption(text); // senza audio il testo e' la risposta: si vede sempre
+        const ms = readingTime(text || '');
+        const t1 = cueAt != null ? setTimeout(fire, Math.min(cueAt * 1000, ms)) : null;
+        const t2 = setTimeout(() => { finish(done || idle); hideCaption(1500); fire(); endVideo(); }, ms);
+        playing = { stop: () => { clearTimeout(t1); clearTimeout(t2); finish(idle); hideCaption(); showIdle(); } };
+      }
+    }
+
+    // "tocca il bottone per restare in contatto": il bottone si illumina e, se c'e' il video, indico verso il basso
+    const saveBtn = document.getElementById('save');
+    function pointAtContact() {
+      saveBtn.classList.add('nudge');
+      setTimeout(() => saveBtn.classList.remove('nudge'), 6000);
+      playClip('point'); // niente file: si illumina solo il bottone
     }
 
     const listen = document.getElementById('listen');
     listen.addEventListener('click', () =>
-      speak('assets/hello.m4a', listen, { busy: 'Speaking…', done: 'Hear me again', restartVideo: true }));
+      speak(CARD.greeting, listen, {
+        busy: 'Speaking…', done: 'Hear me again', clip: CARD.greeting.clip, restartVideo: true,
+        cueAt: CARD.greeting.ctaAt, onCue: pointAtContact,
+      }));
 
     // domande veloci: il bottone "Ask me" apre il pannello; scelta una domanda il pannello si chiude
     // e l'ologramma risponde (lo stato "Speaking…" resta sul bottone "Ask me")
@@ -592,7 +768,7 @@
       b.textContent = item.q;
       b.addEventListener('click', () => {
         toggleAsks(false);
-        speak(item.audio, askBtn, { busy: 'Speaking…' });
+        speak(item, askBtn, { busy: 'Speaking…', clip: item.clip || 'talk', clipLoop: true });
       });
       asks.appendChild(b);
     }
