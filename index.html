@@ -1,4 +1,10 @@
 <!doctype html>
+<!--
+  Hologram business card.
+  The idea comes from Tristen O'Brien's hologram card (https://tristenobrien.ai/card),
+  shown in his video https://www.youtube.com/watch?v=RG8zh7PFlyc
+  This is an independent, free re-creation: own code, own video and voice, no assets from the original.
+-->
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -35,8 +41,8 @@
     }
     main { position: fixed; inset: 0; --dock: calc(96px + env(safe-area-inset-bottom)); --title: clamp(72px, 11dvh, 96px); --colw: min(100vw, max(340px, calc((100dvh - var(--dock) - var(--title)) * 9 / 16))); }
 
-    /* ---------- palco ---------- */
-    /* l'ologramma riempie lo schermo: largo quanto lo schermo, o quanto permette l'altezza, sopra la riga dei bottoni */
+    /* ---------- stage ---------- */
+    /* the hologram fills the screen: as wide as the screen, or as wide as the height allows, above the button row */
     .stage {
       position: absolute;
       left: 50%;
@@ -54,7 +60,7 @@
       z-index: 2;
       filter: drop-shadow(0 0 4px rgba(134, 240, 220, 0.6));
     }
-    /* fascio di luce che sale dal disco */
+    /* beam of light rising from the disc */
     .beam {
       position: absolute;
       left: 4%;
@@ -69,7 +75,7 @@
       transform-origin: 50% 100%;
       transform: scaleY(0);
     }
-    /* disco proiettore con anelli concentrici */
+    /* projector disc with concentric rings */
     .disc {
       position: absolute;
       left: 2%;
@@ -85,13 +91,13 @@
       box-shadow: 0 0 26px rgba(134, 240, 220, 0.5), 0 0 60px rgba(134, 240, 220, 0.2);
       opacity: 0;
     }
-    /* all'avvio il disco parte come un puntino e si allarga */
+    /* on load the disc starts as a dot and widens */
     .disc.on { animation: discOpen 0.9s cubic-bezier(0.2, 0.8, 0.25, 1) forwards; }
     @keyframes discOpen {
       0%   { transform: scale(0.03, 0.12); opacity: 1; }
       100% { transform: scale(1, 1); opacity: 1; }
     }
-    /* scan line fisse + barra che scende */
+    /* fixed scan lines + a bar sweeping down */
     .scan {
       position: absolute;
       inset: 0;
@@ -112,7 +118,7 @@
     }
     @keyframes sweep { to { top: 100%; } }
 
-    /* ---------- link social: tondi ai lati, escono dal centro del disco ---------- */
+    /* ---------- social links: round orbs beside the hologram, flying out of the disc centre ---------- */
     .orb {
       position: absolute;
       z-index: 5;
@@ -134,7 +140,7 @@
     .orb.left { left: 4%; }
     .orb.right { right: 4%; }
     .orb:active { transform: scale(0.94); }
-    /* galleggiano piano: la proprieta' `translate` si somma al `transform` del volo iniziale */
+    /* they float gently: the `translate` property adds to the `transform` of the initial flight */
     .orb { animation: bob var(--dur, 5.5s) ease-in-out var(--del, 0s) infinite; }
     @keyframes bob {
       0%, 100% { translate: 0 0; }
@@ -143,7 +149,7 @@
       75%      { translate: -6px 6px; }
     }
 
-    /* ---------- testi e bottoni ---------- */
+    /* ---------- texts and buttons ---------- */
     .who {
       position: absolute;
       top: max(14px, env(safe-area-inset-top));
@@ -168,7 +174,7 @@
       color: var(--yellow); text-shadow: 0 0 10px rgba(255, 210, 63, 0.7), 0 1px 3px rgba(0, 0, 0, 0.6);
     }
 
-    /* ---------- riga dei bottoni in basso + pannello domande ---------- */
+    /* ---------- bottom button row + questions panel ---------- */
     .dock {
       position: absolute;
       bottom: max(18px, env(safe-area-inset-bottom));
@@ -225,7 +231,7 @@
       animation: asksIn 0.22s ease-out;
     }
     .asks[hidden], .caption[hidden] { display: none; }
-    /* sottotitoli: il testo di quello che dico, mentre parlo (o al posto dell'audio) */
+    /* subtitles: the text of what I say, while I speak (or in place of the audio) */
     .caption {
       display: flex;
       align-items: flex-start;
@@ -258,12 +264,12 @@
       box-shadow: inset 0 0 0 1px rgba(134, 240, 220, 0.45);
     }
     #captionClose svg { display: block; }
-    /* interruttore dei sottotitoli (CC), in alto a destra */
+    /* subtitles switch (CC), top right */
     .cc {
       position: absolute;
       top: max(12px, env(safe-area-inset-top));
       left: 50%;
-      margin-left: min(calc(var(--colw) / 2 + 10px), calc(50vw - 52px)); /* accanto alla colonna centrale (sui telefoni dentro), non all'angolo dello schermo */
+      margin-left: min(calc(var(--colw) / 2 + 10px), calc(50vw - 52px)); /* next to the central column (inside it on phones), not in the screen corner */
       z-index: 7;
       width: 40px;
       padding: 0;
@@ -298,7 +304,7 @@
     }
     .ask:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
-    /* alla fine del saluto: "tocca qui per restare in contatto" */
+    /* during the greeting: "tap here to stay in touch" */
     .save.nudge { animation: nudge 0.8s ease-in-out infinite; }
     @keyframes nudge {
       0%, 100% { transform: scale(1);    box-shadow: 0 0 10px rgba(255, 216, 74, 0.5); }
@@ -349,30 +355,30 @@
   </main>
 
   <script>
-    // ---------- dati della card (modifica qui) ----------
+    // ---------- card data (edit here) ----------
     const CARD = {
       name: 'Linda Giorgi',
       role: 'Senior Frontend Engineer & Frontend Architect',
-      // video opzionali, tutti con la stessa inquadratura e lo stesso sfondo di assets/me.mp4 (il loop di base, sempre attivo).
-      // Se un file manca, quel momento resta sul loop di base: non serve crearli tutti subito.
-      //   greeting = saluto iniziale (parte con "Tap to hear me")
-      //   point    = mi abbasso e indico il bottone (parte a ctaAt, poi si torna al loop)
-      //   talk     = parlo (si ripete finche' dura la risposta a una domanda veloce)
-      // Una domanda puo' avere un suo video con `clip: 'nome'` (aggiungilo qui sotto con un nome nuovo).
+      // optional videos, all with the same framing and background as assets/me.mp4 (the base loop, always running).
+      // If a file is missing, that moment simply stays on the base loop, so you can add them one at a time.
+      //   greeting = the opening hello (starts with "Tap to hear me")
+      //   point    = I lean down and point at the button (starts at ctaAt, then back to the loop)
+      //   talk     = I talk (repeats for as long as a quick-question answer lasts)
+      // A question can have its own video with `clip: 'name'` (add it below under a new name).
       videos: {
         greeting: 'assets/greeting.mp4',
         point: 'assets/point.mp4',
         talk: 'assets/talk.mp4',
       },
-      // saluto: file audio + secondo (in audio) in cui inizia la frase "tocca il bottone giallo";
-      // da li' l'ologramma indica il bottone (assets/point.mp4, se c'e') e "Save contact" si illumina. null = alla fine
+      // greeting: audio file + the second (in the audio) where the sentence "tap the yellow button" starts;
+      // from there the hologram points at the button (assets/point.mp4, if present) and "Save contact" pulses. null = at the end
       greeting: {
         audio: 'assets/hello.m4a',
         text: "Hi, I'm Linda! I love creating, whether it's in code, on paper or with watercolors. Thanks for stopping by. Tap the yellow button below to save my contact, and let's stay in touch.",
-        clip: 'greeting', // video mentre dico il saluto (opzionale, vedi CARD.videos)
-        ctaAt: 7, // secondo dell'audio in cui parte "Tap the yellow button below" (senza audio: stessa posizione, al massimo a fine lettura)
+        clip: 'greeting', // video played during the greeting (optional, see CARD.videos)
+        ctaAt: 7, // second of the audio where "Tap the yellow button below" starts (no audio: same position, at most the end of the reading time)
       },
-      // domande veloci: testo del bottone, file audio e testo della risposta (sottotitolo: si legge mentre parlo, o al posto dell'audio)
+      // quick questions: button text, audio file and answer text (the subtitle: read while I speak, or in place of the audio)
       questions: [
         { q: 'What do you do?',
           audio: 'assets/q1.m4a',
@@ -390,7 +396,7 @@
           audio: 'assets/q5.m4a',
           text: "I can start as soon as possible. You can save my contact below, or find my CV and my LinkedIn right here on the card." },
       ],
-      // side: 'left' o 'right' = da che lato dell'ologramma sta il tondo; icon: linkedin | github | instagram | cv
+      // side: 'left' or 'right' = which side of the hologram the orb sits on; icon: linkedin | github | instagram | cv
       links: [
         { label: 'LinkedIn', href: 'https://www.linkedin.com/in/giorgi-linda/', icon: 'linkedin', side: 'right' },
         { label: 'GitHub', href: 'https://github.com/giorgilinda', icon: 'github', side: 'left' },
@@ -399,30 +405,30 @@
       ],
     };
 
-    // ---------- impostazioni dell'effetto (modifica qui) ----------
-    const W = 180;              // colonne lette dal video (9:16)
-    const H = 320;              // righe lette dal video
-    const SCALE = 3;            // pixel del canvas grande per ogni pixel letto
-    const DOT = 2.3;            // lato di ogni punto (piu' piccolo di SCALE = punti separati)
-    const THRESHOLD = 50;       // distanza dallo sfondo oltre la quale il pixel fa parte della figura
-    const CHROMA_WEIGHT = 2;    // quanto conta il colore nel riconoscere la figura (0 = solo luminosita')
-    const LUM_DARK = 25;        // luminosita' del video sotto cui il punto e' al minimo (quasi nero)
-    const LUM_LIGHT = 190;      // luminosita' sopra cui il punto e' al massimo (bianco-ghiaccio): piu' basso = viso piu' chiaro
-    const EDGE_BOOST_T = 45;    // dettagli netti (occhiali, occhi, labbra, zip) piu' luminosi
-    const EDGE_BOOST = 3;       // di quante tonalita' li schiarisco
-    const LEVELS = 10;          // quante tonalita' nella scala
-    const DARK_COLOR = [6, 42, 40];       // toni scuri
-    const MID_COLOR = [60, 205, 190];     // toni medi
-    const LIGHT_COLOR = [232, 255, 251];  // toni chiari
-    const OUTLINE_COLOR = '#c4fff4';      // contorno
-    const DUST_COUNT = 90;      // granelli di polvere
-    const GLITCH_H = Math.round(H * 0.04); // altezza della fascia che scivola
+    // ---------- effect settings (edit here) ----------
+    const W = 180;              // columns read from the video (9:16)
+    const H = 320;              // rows read from the video
+    const SCALE = 3;            // big-canvas pixels per pixel read
+    const DOT = 2.3;            // side of each dot (smaller than SCALE = separate dots)
+    const THRESHOLD = 50;       // distance from the background beyond which a pixel belongs to the figure
+    const CHROMA_WEIGHT = 2;    // how much colour counts when detecting the figure (0 = brightness only)
+    const LUM_DARK = 25;        // video brightness below which the dot is at its minimum (almost black)
+    const LUM_LIGHT = 190;      // brightness above which the dot is at its maximum (ice white): lower = brighter face
+    const EDGE_BOOST_T = 45;    // sharp details (glasses, eyes, lips, zip) get brighter
+    const EDGE_BOOST = 3;       // by how many tones they are brightened
+    const LEVELS = 10;          // number of tones in the ramp
+    const DARK_COLOR = [6, 42, 40];       // dark tones
+    const MID_COLOR = [60, 205, 190];     // mid tones
+    const LIGHT_COLOR = [232, 255, 251];  // light tones
+    const OUTLINE_COLOR = '#c4fff4';      // outline
+    const DUST_COUNT = 90;      // dust particles
+    const GLITCH_H = Math.round(H * 0.04); // height of the sliding band
     const FPS = 30;
-    const DISC_MS = 900;        // il disco si allarga da puntino a cerchio
-    const RISE_MS = 2400;       // poi l'ologramma sale dal centro del disco verso l'alto
+    const DISC_MS = 900;        // the disc widens from a dot to a full circle
+    const RISE_MS = 2400;       // then the hologram rises from the disc centre upwards
     const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // scala di colori: da LEVELS tonalita' scure a chiare, piu' opache quelle chiare
+    // colour ramp: LEVELS tones from dark to light, the light ones more opaque
     const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
     const TONES = Array.from({ length: LEVELS }, (_, n) => {
       const t = n / (LEVELS - 1);
@@ -430,10 +436,10 @@
       return { color: `rgb(${c[0]}, ${c[1]}, ${c[2]})`, alpha: 0.5 + 0.5 * t };
     });
 
-    // ---------- testo ----------
+    // ---------- text ----------
     document.getElementById('name').textContent = CARD.name;
     document.getElementById('role').textContent = CARD.role;
-    // loghi (Simple Icons, licenza CC0); LinkedIn disegnato a mano perche' non e' piu' nella libreria
+    // logos (Simple Icons, CC0 licence); LinkedIn is hand-drawn because it is no longer in the library
     const ICONS = {
       cv: { color: '#86f0dc', svg: '<svg viewBox="0 0 24 24" fill="none" stroke="#86f0dc" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.8h8.5L19 7.3V20a1.2 1.2 0 0 1-1.2 1.2H6A1.2 1.2 0 0 1 4.8 20V4A1.2 1.2 0 0 1 6 2.8z"/><path d="M14.5 2.8v4.5H19"/><circle cx="10.2" cy="11.4" r="1.6"/><path d="M7.4 17c.4-1.7 1.5-2.5 2.8-2.5s2.4.8 2.8 2.5M14.5 11.2h2.7M14.5 14h2.7"/></svg>' },
       linkedin: { color: '#2f8fff', svg: '<svg viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="#0a66c2"/><g fill="#fff"><circle cx="6.9" cy="7.1" r="1.8"/><rect x="5.3" y="10" width="3.2" height="8.7"/><path d="M10.4 10h3v1.3c.5-.9 1.6-1.5 2.9-1.5 2.5 0 3.3 1.6 3.3 3.9v5H16.5v-4.4c0-1.1-.3-1.8-1.3-1.8s-1.6.8-1.6 1.8v4.4h-3.2z"/></g></svg>' },
@@ -441,7 +447,7 @@
       instagram: { color: '#ff3d77', svg: '<svg viewBox="0 0 24 24"><defs><linearGradient id="ig" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#feda75"/><stop offset=".35" stop-color="#fa7e1e"/><stop offset=".65" stop-color="#d62976"/><stop offset="1" stop-color="#962fbf"/></linearGradient></defs><path fill="url(#ig)" d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077"/></svg>' },
     };
 
-    // tondi social: sul palco, 3 per lato al massimo, uno sotto l'altro
+    // social orbs: on the stage, at most 3 per side, one below the other
     const stageEl = document.querySelector('.stage');
     const orbs = [];
     const count = { left: 0, right: 0 };
@@ -456,14 +462,14 @@
       a.setAttribute('aria-label', l.label);
       a.style.setProperty('--c', ic.color);
       a.style.top = (60 + count[l.side]++ * 20 + (l.side === 'right' ? 2 : 0)) + '%';
-      a.style.setProperty('--dur', (4.6 + Math.random() * 2.4).toFixed(1) + 's'); // ognuno col suo ritmo
+      a.style.setProperty('--dur', (4.6 + Math.random() * 2.4).toFixed(1) + 's'); // each at its own pace
       a.style.setProperty('--del', '-' + (Math.random() * 5).toFixed(1) + 's');
       a.innerHTML = ic.svg;
       stageEl.appendChild(a);
       orbs.push(a);
     }
 
-    // escono dal centro del disco: partono piccoli e fermi li', poi volano al loro posto
+    // they come out of the disc centre: they start small and still there, then fly to their place
     function launchOrbs(delay) {
       const d = document.querySelector('.disc').getBoundingClientRect();
       const cx = d.left + d.width / 2, cy = d.top + d.height / 2;
@@ -481,8 +487,8 @@
     }
 
     // ---------- canvas ----------
-    const idleVideo = document.getElementById('src');   // loop principale
-    // clip opzionali (CARD.videos): create qui, nascoste; solo una alla volta alimenta l'ologramma
+    const idleVideo = document.getElementById('src');   // main loop
+    // optional clips (CARD.videos): created here, hidden; only one at a time feeds the hologram
     const clips = {};
     for (const [name, src] of Object.entries(CARD.videos || {})) {
       const v = document.createElement('video');
@@ -495,13 +501,13 @@
       idleVideo.parentNode.appendChild(v);
       clips[name] = v;
     }
-    let video = idleVideo;                               // quella da cui leggo i pixel
+    let video = idleVideo;                               // the one I read pixels from
     const dots = document.getElementById('dots');
     const dctx = dots.getContext('2d');
     dots.width = W * SCALE;
     dots.height = H * SCALE;
 
-    // canvas piccolo, fuori dalla pagina: serve solo a leggere i pixel
+    // small off-page canvas: only used to read pixels
     const probe = document.createElement('canvas');
     probe.width = W;
     probe.height = H;
@@ -510,7 +516,7 @@
     const lum = new Uint8Array(W * H);
     const mask = new Uint8Array(W * H);
 
-    // polvere che galleggia: sale, ondeggia di lato e ogni tanto cambia direzione
+    // floating dust: rises, sways sideways and now and then changes direction
     const dust = Array.from({ length: DUST_COUNT }, () => ({
       x: Math.random() * dots.width,
       y: Math.random() * dots.height,
@@ -518,12 +524,12 @@
       vx: (Math.random() - 0.5) * 0.5,
       r: 0.6 + Math.random() * 1.4,
       a: 0.15 + Math.random() * 0.5,
-      amp: 0.4 + Math.random() * 0.9,   // ampiezza dell'ondeggiamento
-      freq: 0.6 + Math.random() * 1.6,  // velocita' dell'ondeggiamento
+      amp: 0.4 + Math.random() * 0.9,   // sway amplitude
+      freq: 0.6 + Math.random() * 1.6,  // sway speed
       ph: Math.random() * Math.PI * 2,
     }));
 
-    // avvio: parte al primo fotogramma disegnato
+    // start: begins at the first drawn frame
     const disc = document.querySelector('.disc');
     const beam = document.querySelector('.beam');
     let introStart = null;
@@ -542,7 +548,7 @@
       if (video.readyState < 2) return;
       frame++;
 
-      // intro: 0..1 = quanto dell'ologramma e' apparso (dal basso verso l'alto)
+      // intro: 0..1 = how much of the hologram has appeared (bottom to top)
       let reveal = 1;
       if (!REDUCED) {
         if (introStart === null) { introStart = now; disc.classList.add('on'); launchOrbs(DISC_MS + RISE_MS * 0.6); }
@@ -552,14 +558,14 @@
         if (introStart === null) { introStart = now; launchOrbs(0); }
       }
       beam.style.transform = `scaleY(${reveal})`;
-      const front = Math.floor(H * (1 - reveal)); // riga del video da cui in giu' si vede
+      const front = Math.floor(H * (1 - reveal)); // video row from which downwards is visible
 
       pctx.drawImage(video, 0, 0, W, H);
       const { data } = pctx.getImageData(0, 0, W, H);
 
       dctx.clearRect(0, 0, dots.width, dots.height);
 
-      // flicker e piccolo calo di intensita' quando il loop riparte
+      // flicker and a small dip in intensity when the loop restarts
       let mul = 0.9 + Math.random() * 0.1;
       if (Math.random() < 0.02) mul = 0.6;
       if (video.duration) {
@@ -567,7 +573,7 @@
         if (edge < 0.25) mul *= 0.55 + (edge / 0.25) * 0.45;
       }
 
-      // ogni tanto una fascia di righe scivola di lato per un attimo
+      // now and then a band of rows slides sideways for a moment
       if (glitchRows > 0) {
         glitchRows--;
       } else if (Math.random() < 0.015) {
@@ -576,18 +582,18 @@
         glitchDx = (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 4);
       }
 
-      // passo 1: maschera della figura (diversa dallo sfondo) e luminosita'
+      // step 1: mask of the figure (different from the background) and brightness
       for (let y = 0; y < H; y++) {
         const row = y * W * 4;
-        // sfondo della riga: pixel vicino al bordo sinistro e destro (la sfumatura cambia in basso)
+        // background of the row: pixels near the left and right edges (the gradient changes towards the bottom)
         const lr = data[row + 8], lg = data[row + 9], lb = data[row + 10];
         const rr = data[row + (W - 3) * 4], rg = data[row + (W - 3) * 4 + 1], rb = data[row + (W - 3) * 4 + 2];
         for (let x = 0; x < W; x++) {
           const i = row + x * 4;
           const t = x / (W - 1);
           const r = data[i], g = data[i + 1], b = data[i + 2];
-          // distanza dallo sfondo + un po' di peso al colore: la pelle ha una luminosita'
-          // vicina al grigio dello sfondo, ma e' rosata, quindi con la sola luminosita' il viso sparirebbe
+          // distance from the background + some weight on colour: skin has a brightness
+          // close to the grey background, but it is pinkish, so with brightness alone the face would vanish
           const chroma = Math.max(r, g, b) - Math.min(r, g, b);
           const diff = Math.abs(r - (lr + (rr - lr) * t)) + Math.abs(g - (lg + (rg - lg) * t)) +
                        Math.abs(b - (lb + (rb - lb) * t)) + chroma * CHROMA_WEIGHT;
@@ -597,8 +603,8 @@
         }
       }
 
-      // passo 2: ogni pixel della figura diventa un punto, in una tonalita' che segue la
-      // luminosita' del video (pelle chiara, ombre, vestiti scuri), piu' un contorno luminoso
+      // step 2: each pixel of the figure becomes a dot, in a tone that follows the
+      // video brightness (light skin, shadows, dark clothes), plus a bright outline
       const outline = new Path2D();
       const layers = TONES.map(() => new Path2D());
 
@@ -618,7 +624,7 @@
           let n = Math.round(t * (LEVELS - 1));
           const g = Math.abs(lum[p + 1] - lum[p - 1]) + Math.abs(lum[p + W] - lum[p - W]);
           if (g > EDGE_BOOST_T) n = Math.min(LEVELS - 1, n + EDGE_BOOST);
-          if (reveal < 1 && y - front < 5) n = LEVELS - 1; // fronte luminoso mentre sale
+          if (reveal < 1 && y - front < 5) n = LEVELS - 1; // bright front while rising
           layers[n].rect(cx - DOT / 2, cy - DOT / 2, DOT, DOT);
         }
       }
@@ -632,7 +638,7 @@
       dctx.fillStyle = OUTLINE_COLOR;
       dctx.fill(outline);
 
-      // polvere
+      // dust
       dctx.fillStyle = '#c8fff2';
       const t = now / 1000;
       for (const p of dust) {
@@ -641,7 +647,7 @@
         if (p.y < -4) { p.y = dots.height + 4; p.x = Math.random() * dots.width; }
         if (p.x < -4) p.x = dots.width + 4;
         if (p.x > dots.width + 4) p.x = -4;
-        if (p.y < front * SCALE) continue; // la polvere appare solo dove e' gia' arrivata la luce
+        if (p.y < front * SCALE) continue; // dust only appears where the light has already arrived
         dctx.globalAlpha = p.a * mul;
         dctx.beginPath();
         dctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -653,13 +659,13 @@
     video.play().catch(() => {});
     requestAnimationFrame(draw);
 
-    // torna al loop di base (che continua a girare in sottofondo)
+    // back to the base loop (which keeps running in the background)
     function showIdle() {
       for (const v of Object.values(clips)) { v.onended = null; v.pause(); }
       video = idleVideo;
       if (idleVideo.paused) idleVideo.play().catch(() => {});
     }
-    // fa partire una clip dall'inizio; false se il file manca o non e' ancora pronto (si resta sul loop di base)
+    // start a clip from the beginning; false if the file is missing or not ready yet (we stay on the base loop)
     function playClip(name, { loop = false } = {}) {
       const v = clips[name];
       if (!v || v.error || v.readyState < 2) return false;
@@ -672,18 +678,18 @@
       return true;
     }
 
-    // ---------- voce e sottotitoli ----------
-    // un solo audio alla volta: il saluto e le risposte alle domande veloci.
-    // Il testo compare sempre come sottotitolo; se l'audio manca (o chi guarda non puo' ascoltarlo)
-    // resta visibile il tempo di leggerlo.
+    // ---------- voice and subtitles ----------
+    // one audio at a time: the greeting and the answers to the quick questions.
+    // The text shows as a subtitle; if the audio is missing (or the viewer can't listen)
+    // it stays visible for the reading time.
     const caption = document.getElementById('caption');
     let captionTimer = null;
     const captionText = document.getElementById('captionText');
-    let captionsOn = true; // interruttore CC (se non c'e' audio il testo si vede comunque: e' la risposta)
-    let spokenText = ''; // il testo che si sta dicendo con l'audio, per riaccendere i CC a meta'
+    let captionsOn = true; // CC switch: off = no subtitles, with or without audio
+    let spokenText = ''; // the text being spoken, so CC can be turned back on mid-speech
     const ccBtn = document.getElementById('ccBtn');
     function showCaption(text) { clearTimeout(captionTimer); captionText.textContent = text; caption.hidden = false; }
-    document.getElementById('captionClose').addEventListener('click', () => hideCaption()); // chiude solo il sottotitolo attuale
+    document.getElementById('captionClose').addEventListener('click', () => hideCaption()); // closes only the current subtitle
     ccBtn.addEventListener('click', () => {
       captionsOn = !captionsOn;
       ccBtn.setAttribute('aria-pressed', String(captionsOn));
@@ -692,7 +698,7 @@
       else if (spokenText) showCaption(spokenText);
     });
     function hideCaption(delay = 0) { clearTimeout(captionTimer); captionTimer = setTimeout(() => { caption.hidden = true; }, delay); }
-    const readingTime = (text) => Math.max(3, text.split(/\s+/).length / 2.6) * 1000; // circa 150 parole al minuto
+    const readingTime = (text) => Math.max(3, text.split(/\s+/).length / 2.6) * 1000; // about 150 words per minute
 
     let playing = null;
     function stopVoice() {
@@ -706,8 +712,8 @@
       const idle = btn.textContent;
       showIdle();
       const clipOn = clip ? playClip(clip, { loop: !!clipLoop }) : false;
-      if (!clipOn && restartVideo) idleVideo.currentTime = 0; // senza clip il saluto e' nel loop di base, intorno ai 3-4 secondi
-      const endVideo = () => { if (video !== clips.point) showIdle(); }; // la clip "indico il bottone" finisce da sola
+      if (!clipOn && restartVideo) idleVideo.currentTime = 0; // without a clip the hello is in the base loop, around 3-4 seconds
+      const endVideo = () => { if (video !== clips.point) showIdle(); }; // the "point at the button" clip ends by itself
       let fired = false;
       const fire = () => { if (!fired && onCue) { fired = true; onCue(); } };
       const finish = (label) => { btn.classList.remove('playing'); btn.textContent = label; playing = null; };
@@ -715,7 +721,7 @@
       btn.classList.add('playing');
       const audio = new Audio(src);
       let withSound = true;
-      try { await audio.play(); } catch (err) { withSound = false; } // file mancante o riproduzione bloccata
+      try { await audio.play(); } catch (err) { withSound = false; } // missing file or blocked playback
 
       if (withSound) {
         spokenText = text || '';
@@ -725,20 +731,21 @@
         audio.onended = () => { spokenText = ''; finish(done || idle); hideCaption(2500); fire(); endVideo(); };
         if (cueAt != null) audio.addEventListener('timeupdate', () => { if (audio.currentTime >= cueAt) fire(); });
       } else {
-        if (text) showCaption(text); // senza audio il testo e' la risposta: si vede sempre
+        spokenText = text || '';
+        if (text && captionsOn) showCaption(text);
         const ms = readingTime(text || '');
         const t1 = cueAt != null ? setTimeout(fire, Math.min(cueAt * 1000, ms)) : null;
-        const t2 = setTimeout(() => { finish(done || idle); hideCaption(1500); fire(); endVideo(); }, ms);
-        playing = { stop: () => { clearTimeout(t1); clearTimeout(t2); finish(idle); hideCaption(); showIdle(); } };
+        const t2 = setTimeout(() => { spokenText = ''; finish(done || idle); hideCaption(1500); fire(); endVideo(); }, ms);
+        playing = { stop: () => { clearTimeout(t1); clearTimeout(t2); spokenText = ''; finish(idle); hideCaption(); showIdle(); } };
       }
     }
 
-    // "tocca il bottone per restare in contatto": il bottone si illumina e, se c'e' il video, indico verso il basso
+    // "tap the button to stay in touch": the button pulses and, if the video exists, I point downwards
     const saveBtn = document.getElementById('save');
     function pointAtContact() {
       saveBtn.classList.add('nudge');
       setTimeout(() => saveBtn.classList.remove('nudge'), 6000);
-      playClip('point'); // niente file: si illumina solo il bottone
+      playClip('point'); // no file: only the button pulses
     }
 
     const listen = document.getElementById('listen');
@@ -748,8 +755,8 @@
         cueAt: CARD.greeting.ctaAt, onCue: pointAtContact,
       }));
 
-    // domande veloci: il bottone "Ask me" apre il pannello; scelta una domanda il pannello si chiude
-    // e l'ologramma risponde (lo stato "Speaking…" resta sul bottone "Ask me")
+    // quick questions: the "Ask me" button opens the panel; picking a question closes it
+    // and the hologram answers (the "Speaking…" state stays on the "Ask me" button)
     const asks = document.getElementById('asks');
     const askBtn = document.getElementById('askBtn');
     const dock = document.querySelector('.dock');

@@ -1,50 +1,61 @@
 # Hologram card
 
-Biglietto da visita digitale: io, fatta di punti menta, che saluta e si salva nei contatti.
-Progetto gratuito, versione 1. Un solo `index.html`, JS vanilla, niente build.
+A digital business card: me, made of mint-coloured dots, saying hello and saving to your contacts.
+A free project. One `index.html`, vanilla JS, no build step.
 
-## File
-- `index.html`: pagina, effetto ologramma e bottoni
-- `linda-giorgi.vcf`: contatto che si salva col bottone giallo
-- `assets/me.mp4`: loop 10 s, 1080x1920, camera ferma, sfondo grigio
-- `assets/me.png`: foto di riserva
-- `assets/hello.m4a`: la mia voce (DA AGGIUNGERE; finche' manca il bottone dice "Voce in arrivo")
+## Credits and original idea
 
-## Come funziona l'effetto
-video nascosto -> canvas piccolo (legge i pixel) -> canvas grande (disegna i punti).
-1. Un pixel fa parte della figura se e' abbastanza diverso dallo sfondo.
-2. Ogni pixel della figura diventa un punto, in una delle 10 tonalita' della scala di colori in base alla luminosita' del video: pelle chiara, ombre, vestiti scuri. I dettagli netti (occhiali, occhi, labbra) sono schiariti, il contorno e' sempre luminoso.
-3. Intorno: disco con anelli e fascio di luce (CSS), scan line, flicker, glitch, polvere.
+The idea comes from **Tristen O'Brien's hologram business card**:
 
-Le manopole sono in cima allo `<script>` (`CARD` e le costanti):
-`W`/`H`/`SCALE`/`DOT` (risoluzione e dimensione dei punti), `LUM_DARK`/`LUM_LIGHT` (contrasto del viso), `EDGE_BOOST_T`/`EDGE_BOOST`, `LEVELS`, `DARK_COLOR`/`MID_COLOR`/`LIGHT_COLOR`/`OUTLINE_COLOR`, `THRESHOLD`/`CHROMA_WEIGHT` (riconoscimento della figura), `DUST_COUNT`, `FPS`.
-Se rallenta su un telefono vecchio: abbassa `W`/`H` (es. 144x256 con `SCALE` 3).
+- the card: https://tristenobrien.ai/card
+- his video explaining it: https://www.youtube.com/watch?v=RG8zh7PFlyc
 
-## Da fare
-- [ ] Registrare `assets/hello.m4a` (10 s, mezzo secondo di silenzio a inizio e fine)
-- [ ] Aggiungere telefono/email in `linda-giorgi.vcf` (righe `TEL;TYPE=CELL:` e `EMAIL:`), se vuoi
-- [ ] Icone social che salgono dal proiettore (KIRUPAicons)
-- [ ] QR code e scheda NFC
-- [ ] AR "Mettimi ovunque"
-- [ ] Loop: il sorriso finale non coincide col primo fotogramma (ora c'e' un breve calo di luce al giro)
+This project is an independent, free re-creation of that concept: own code, own video and own voice, with no assets taken from the original. The ideas I kept from his card are the dot-matrix hologram on a projector disc, the "tap to hear me" voice, the quick questions, the social links floating around the figure, the "tap the button to stay in touch" moment and saving the contact as a vCard.
 
-## Test locale
-```powershell
-npx.cmd serve .
-```
-Aprire l'indirizzo `http://localhost:...` (non il file dal disco: il canvas non puo' leggere il video da `file://`).
+## Files
 
-## Animazione di avvio
-In cima allo `<script>`: `DISC_MS` (il disco si allarga da puntino a cerchio) e `RISE_MS` (l'ologramma sale dal centro del disco). La polvere si regola con `DUST_COUNT` e, nell'oggetto `dust`, con `vy` (salita), `vx` (deriva) e `amp`/`freq` (ondeggiamento).
+- `index.html`: the page, the hologram effect and the buttons
+- `linda-giorgi.vcf`: the contact saved by the yellow button (name, title, phone, links and photo)
+- `assets/me.mp4`: base loop, 10 s, 1080x1920, fixed camera, grey background
+- `assets/me.png`: spare photo
+- `assets/og.png`: preview image for link sharing (1200x630)
+- `assets/hello.m4a`, `assets/q1.m4a` ... `assets/q5.m4a`: my voice (TO ADD, see below)
+- `assets/greeting.mp4`, `assets/point.mp4`, `assets/talk.mp4`: optional video clips (see "Videos")
 
-## Link social
-Sono i tondi ai lati dell'ologramma: si configurano in `CARD.links` (`icon`: linkedin, github, instagram o cv; `side`: left o right). Escono dal centro del disco mentre l'ologramma sale. Loghi: Simple Icons (CC0), LinkedIn disegnato a mano.
+## How the effect works
 
-## Sottotitoli
-Sotto l'ologramma compare il testo di cio' che dico: mentre parla l'audio, oppure, se l'audio manca o non si puo' ascoltare, per il tempo di leggerlo (circa 150 parole al minuto). I testi sono in `index.html`, in `CARD.greeting.text` e in `text` di ogni domanda: se cambi un audio, cambia anche il testo. La "x" nel riquadro chiude solo il sottotitolo attuale (il successivo ricompare). Il pulsante "CC" in alto a destra accende e spegne i sottotitoli (anche mentre l'audio parla); se manca l'audio il testo si vede comunque, perche' allora e' l'unica risposta.
+Hidden video -> small canvas (reads the pixels) -> large canvas (draws the dots).
 
-## Domande veloci: audio da registrare
-Ogni bottone riproduce un file in `assets/`. Finche' un file manca, la risposta compare solo come testo (sottotitolo). I testi sono in inglese, circa 10-15 secondi l'uno (mezzo secondo di silenzio all'inizio e alla fine).
+1. A pixel belongs to the figure if it is different enough from the background.
+2. Every pixel of the figure becomes a dot, in one of 10 tones of the colour ramp depending on the video's brightness: light skin, shadows, dark clothes. Sharp details (glasses, eyes, lips) are brightened and the outline is always bright.
+3. Around it: a disc with rings and a beam of light (CSS), scan lines, flicker, glitch and dust.
+
+The knobs are at the top of the `<script>` (`CARD` and the constants):
+`W`/`H`/`SCALE`/`DOT` (resolution and dot size), `LUM_DARK`/`LUM_LIGHT` (face contrast), `EDGE_BOOST_T`/`EDGE_BOOST`, `LEVELS`, `DARK_COLOR`/`MID_COLOR`/`LIGHT_COLOR`/`OUTLINE_COLOR`, `THRESHOLD`/`CHROMA_WEIGHT` (figure detection), `DUST_COUNT`, `FPS`.
+If it runs slowly on an old phone, lower `W`/`H` (for example 144x256 with `SCALE` 3).
+
+## Intro animation
+
+At the top of the `<script>`: `DISC_MS` (the disc widens from a dot to a full circle) and `RISE_MS` (the hologram rises from the centre of the disc). Dust is tuned with `DUST_COUNT` and, in the `dust` object, `vy` (rise), `vx` (drift) and `amp`/`freq` (sway).
+
+## Social links
+
+The round orbs beside the hologram, set in `CARD.links` (`icon`: linkedin, github, instagram or cv; `side`: left or right). They fly out of the disc centre while the hologram rises. Logos: Simple Icons (CC0); LinkedIn is hand-drawn.
+
+## Layout
+
+The card fills the screen with no scrolling: the title on top, the hologram in the middle, the subtitles and a row of three buttons ("Tap to hear me", "Save contact", "Ask me") at the bottom. On wide screens everything stays in a central column.
+
+## Subtitles
+
+The text of what I say shows below the hologram: while the audio plays or, if the audio is missing, for the time it takes to read it (about 150 words per minute). The texts are in `index.html`, in `CARD.greeting.text` and in the `text` of each question: if you change an audio file, change the text too.
+
+- The "x" in the subtitle box closes only the current subtitle (the next one appears again).
+- The "CC" button at the top turns subtitles on and off, even while the audio is playing. With CC off no subtitle is shown, even when the audio is missing. CC is on every time the page opens.
+
+## Quick questions: audio to record
+
+Every button plays a file in `assets/`. While a file is missing, the answer only appears as text (subtitle). Texts are in English, about 10-15 seconds each (half a second of silence at the start and at the end).
 
 - `q1.m4a` - What do you do?
   "I'm a senior frontend engineer and architect based in Munich. I've spent over fifteen years building large e-commerce frontends with React, TypeScript, Next.js and Shopify. I care about how things work, and how they look and feel."
@@ -57,23 +68,40 @@ Ogni bottone riproduce un file in `assets/`. Finche' un file manca, la risposta 
 - `q5.m4a` - Are you available?
   "I can start as soon as possible. You can save my contact below, or find my CV and my LinkedIn right here on the card."
 
-## Saluto e "tocca il bottone per restare in contatto"
-- `assets/hello.m4a` - il saluto (circa 12 secondi). Testo:
+## Greeting and "tap the button to stay in touch"
+
+- `assets/hello.m4a` - the greeting (about 12 seconds). Text:
   "Hi, I'm Linda! I love creating, whether it's in code, on paper or with watercolors. Thanks for stopping by. Tap the yellow button below to save my contact, and let's stay in touch."
-- `assets/point.mp4` - clip (circa 5 secondi, senza audio) in cui guardi in camera e indichi verso il basso. Stessa inquadratura e stesso sfondo del video principale. E' facoltativo: se manca, si illumina solo il bottone "Save contact".
-- In `CARD.greeting`, `ctaAt` e' il secondo dell'audio in cui inizia "Tap the yellow button below". Da quel momento l'ologramma indica il bottone e "Save contact" pulsa per 5 secondi. Con `null` succede alla fine dell'audio.
+- In `CARD.greeting`, `ctaAt` is the second of the audio where "Tap the yellow button below" starts. From that moment "Save contact" pulses for 6 seconds and, if `assets/point.mp4` exists, the hologram leans down and points at the button. With `null` it happens at the end of the audio.
 
-## Video della card (tutti opzionali)
+## Videos (all optional)
 
-Il loop di base `assets/me.mp4` gira sempre. In piu' puoi aggiungere tre clip, **stessa inquadratura, stesso sfondo, senza audio**, 9:16 come `me.mp4`:
+The base loop `assets/me.mp4` always runs. You can add three more clips, **same framing, same background, no audio**, 9:16 like `me.mp4`:
 
-| File | Quando parte | Come finisce |
+| File | When it starts | How it ends |
 | --- | --- | --- |
-| `assets/greeting.mp4` | tocchi "Tap to hear me": il saluto | quando finisce la clip (o l'audio) si torna al loop di base |
-| `assets/point.mp4` | a `CARD.greeting.ctaAt` (secondi dell'audio): mi abbasso e indico "Save contact" | finisce da sola, poi si torna al loop |
-| `assets/talk.mp4` | scegli una domanda in "Ask me": parlo | si ripete finche' dura l'audio della risposta |
+| `assets/greeting.mp4` | you tap "Tap to hear me": the hello | when the clip (or the audio) ends, back to the base loop |
+| `assets/point.mp4` | at `CARD.greeting.ctaAt` (seconds of the audio): I lean down and point at "Save contact" | ends by itself, then back to the loop |
+| `assets/talk.mp4` | you pick a question in "Ask me": I talk | repeats for as long as the answer's audio lasts |
 
-- Se un file non c'e', quel momento resta sul loop di base: puoi crearli uno alla volta.
-- I nomi e i percorsi sono in `CARD.videos` in `index.html`. Una domanda puo' avere un video suo: aggiungi una voce a `CARD.videos` (per esempio `q2: 'assets/q2.mp4'`) e `clip: 'q2'` nella domanda.
-- Conviene che la clip finisca nella stessa posa in cui inizia il loop di base, cosi' il passaggio non si nota.
-- Le clip vengono caricate all'apertura della pagina: tienile corte (qualche secondo) e leggere.
+- If a file is missing, that moment stays on the base loop, so you can create them one at a time.
+- Names and paths are in `CARD.videos` in `index.html`. A question can have its own video: add an entry to `CARD.videos` (for example `q2: 'assets/q2.mp4'`) and `clip: 'q2'` in the question.
+- Each clip should end in the same pose where the base loop starts, so the switch is not noticeable.
+- The clips load when the page opens: keep them short (a few seconds) and light.
+
+## Local test
+
+```powershell
+npx.cmd serve .
+```
+
+Open the `http://localhost:...` address (not the file from disk: the canvas cannot read the video from `file://`).
+
+## To do
+
+- [ ] Record `assets/hello.m4a` and `assets/q1.m4a` ... `assets/q5.m4a`, then set `ctaAt` to the second where "Tap the yellow button" is said
+- [ ] Create `assets/point.mp4` and `assets/talk.mp4` (and, if wanted, a new `assets/greeting.mp4`)
+- [ ] Add an email to `linda-giorgi.vcf` (an `EMAIL:` line), if wanted
+- [ ] Optional: put the QR code in `assets/`
+- [ ] AR "Put me on your desk"
+- [ ] Loop: the final smile does not match the first frame (there is a short dip in light at the loop point)
