@@ -1,117 +1,74 @@
 # Hologram card
 
-A digital business card: me, made of mint-coloured dots, saying hello and saving to your contacts.
-A free project. One `index.html`, vanilla JS, no build step.
+**A business card that talks.** My digital business card shows me as a hologram made of mint-coloured dots, standing on a projector disc. Tap the hologram (or "Tap to hear me") and I say hello; then ask me five quick questions, answered in my own voice, and save my contact to your phone.
 
-## Credits and original idea
+**Live: https://hologram-card-chi.vercel.app/**
+
+<p align="center">
+  <img src="docs/demo.gif" alt="The card: the hologram rises from the disc, social links fly out, then the greeting plays" width="270">
+  &nbsp;&nbsp;
+  <img src="docs/screenshot.png" alt="Screenshot of the card while the greeting plays" width="270">
+</p>
+
+## What this project is really about
+
+I built this to show that I can direct an AI to make something finished, not to show code I typed. **The code was written by an AI assistant (Claude). I did not write it by hand.** What I did:
+
+- picked the idea, the constraints (everything free, one file, no build) and the look;
+- gave the feedback that shaped it, step by step, often comparing against the original and asking for what was missing;
+- made the video and recorded the voice, wrote the texts from my own CV and from real interview questions;
+- looked at every result on screen, reported what was wrong (my face changing in generated videos, a layout that did not match, texts in the wrong language) and decided what stays;
+- ran several code reviews in separate sessions and had the findings fixed.
+
+The story, with the prompts and the mistakes, is in **[docs/making-of.md](docs/making-of.md)** and **[docs/prompts.md](docs/prompts.md)**.
+
+## What it does
+
+- **Hologram:** a video of me is turned into dots on a canvas, in ten tones of mint, with a bright outline, scan lines, flicker and dust. It rises from a projector disc.
+- **Voice and subtitles:** "Tap to hear me" plays a greeting; "Ask me" opens five quick questions with spoken answers. Everything has subtitles that appear word by word as I speak, and a **CC** button turns them off.
+- **"Stay in touch":** while I say it, the yellow **Save contact** button pulses. It saves a vCard with my phone number, links and photo.
+- **Links:** LinkedIn, GitHub and my online CV float beside the hologram as round buttons.
+- **Share:** when the link is pasted in WhatsApp, LinkedIn or a social post, it shows a title and a preview image instead of a bare address; plus a QR code for the address.
+
+## How it works, briefly
+
+One `index.html`, plain JavaScript and canvas, no build step and no dependencies.
+
+```
+hidden video  ->  small canvas (read the pixels)  ->  big canvas (draw the dots)
+   me.mp4          is this pixel the figure?          10 tones, outline, dust
+```
+
+- **Light on purpose:** the loop video is 285 KB (360x640); the canvas only reads a 180x320 grid at 30 fps.
+- **Accessible:** subtitles with an off switch, screen-reader text when there is no audio, `prefers-reduced-motion` respected, keyboard focus kept in place.
+- **Robust:** one voice at a time, a fallback if the video cannot load, optional clips that are simply skipped when a file is missing.
+
+Settings, files and the optional video clips are explained in **[docs/guide.md](docs/guide.md)**.
+
+## Run it locally
+
+There is nothing to install or build. Serve the folder with any static server and open the address it prints (opening `index.html` straight from disk does not work: the canvas cannot read the video from `file://`).
+
+```bash
+git clone https://github.com/giorgilinda/hologram-card.git
+cd hologram-card
+npx serve .          # Node.js; on Windows PowerShell use: npx.cmd serve .
+```
+
+Then open the `http://localhost:...` address shown in the terminal (usually `http://localhost:3000`). Without Node.js, Python works too: `python -m http.server 8000` and open `http://localhost:8000`.
+
+## Credits
 
 The idea comes from **Tristen O'Brien's hologram business card**:
 
 - the card: https://tristenobrien.ai/card
-- his video explaining it: https://www.youtube.com/watch?v=RG8zh7PFlyc
+- his video about it: https://www.youtube.com/watch?v=RG8zh7PFlyc
 
-This project is an independent, free re-creation of that concept: own code, own video and own voice, with no assets taken from the original. The ideas I kept from his card are the dot-matrix hologram on a projector disc, the "tap to hear me" voice, the quick questions, the social links floating around the figure, the "tap the button to stay in touch" moment and saving the contact as a vCard.
+This is an independent, free re-creation: own code, own video and own voice, with no assets from the original. I kept the ideas of the dot-matrix hologram on a projector disc, the "tap to hear me" voice, the quick questions, the social links floating around the figure, the "tap the button to stay in touch" moment and saving the contact as a vCard.
 
-## Files
+Logos: [Simple Icons](https://simpleicons.org) (CC0). The LinkedIn and CV icons are drawn by hand.
 
-- `index.html`: the page, the hologram effect and the buttons
-- `linda-giorgi.vcf`: the contact saved by the yellow button (name, title, phone, links and photo)
-- `assets/me.mp4`: base loop, 10 s, 360x640 (the canvas only reads 180x320), fixed camera, grey background, no audio track
-- `assets/me.png`: spare photo, not used by the page (can be deleted)
-- `assets/qr-linda-giorgi.svg`: QR code for the card's address (the page does not use it, it is for printing or sharing)
-- `assets/og.png`: preview image for link sharing (1200x630)
-- `assets/hello.m4a`, `assets/q1.m4a` ... `assets/q5.m4a`: my voice (greeting and the five quick answers, mono AAC)
-- `assets/greeting.mp4`, `assets/point.mp4`, `assets/talk.mp4`: optional video clips (see "Videos")
+## Licence
 
-## How the effect works
-
-Hidden video -> small canvas (reads the pixels) -> large canvas (draws the dots).
-
-1. A pixel belongs to the figure if it is different enough from the background.
-2. Every pixel of the figure becomes a dot, in one of 10 tones of the colour ramp depending on the video's brightness: light skin, shadows, dark clothes. Sharp details (glasses, eyes, lips) are brightened and the outline is always bright.
-3. Around it: a disc with rings and a beam of light (CSS), scan lines, flicker, glitch and dust.
-
-The knobs are at the top of the `<script>` (`CARD` and the constants):
-`W`/`H`/`SCALE`/`DOT` (resolution and dot size), `LUM_DARK`/`LUM_LIGHT` (face contrast), `EDGE_BOOST_T`/`EDGE_BOOST`, `LEVELS`, `DARK_COLOR`/`MID_COLOR`/`LIGHT_COLOR`/`OUTLINE_COLOR`, `THRESHOLD`/`CHROMA_WEIGHT` (figure detection), `DUST_COUNT`, `FPS`.
-If it runs slowly on an old phone, lower `W`/`H` (for example 144x256 with `SCALE` 3).
-
-## Intro animation
-
-At the top of the `<script>`: `DISC_MS` (the disc widens from a dot to a full circle) and `RISE_MS` (the hologram rises from the centre of the disc). Dust is tuned with `DUST_COUNT` and, in the `dust` object, `vy` (rise), `vx` (drift) and `amp`/`freq` (sway).
-
-## Social links
-
-The round orbs beside the hologram, set in `CARD.links` (`icon`: linkedin, github, instagram or cv; `side`: left or right). They fly out of the disc centre while the hologram rises. Logos: Simple Icons (CC0); LinkedIn is hand-drawn.
-
-## Layout
-
-The card fills the screen with no scrolling: the title on top, the hologram in the middle, the subtitles and a row of three buttons ("Tap to hear me", "Save contact", "Ask me") at the bottom. On wide screens everything stays in a central column.
-
-## Subtitles
-
-The text of what I say shows below the hologram: while the audio plays or, if the audio is missing, for the time it takes to read it (about 150 words per minute). The texts are in `index.html`, in `CARD.greeting.text` and in the `text` of each question: if you change an audio file, change the text too.
-
-- The "x" in the subtitle box closes only the current subtitle (the next one appears again).
-- The "CC" button at the top turns subtitles on and off, even while the audio is playing. With CC off no subtitle is shown, even when the audio is missing. CC is on every time the page opens.
-
-## Quick questions
-
-Every button plays a file in `assets/`. While a file is missing, the answer only appears as text (subtitle). Texts are in English, between about 9 and 17 seconds each.
-
-- `q1.m4a` - What do you do?
-  "I'm a senior frontend engineer and architect based in Munich. I've spent over fifteen years building large e-commerce frontends with React, TypeScript, Next.js and Shopify. I care about how things work, and how they look and feel."
-- `q2.m4a` - What have you built?
-  "At Rebike I merged three codebases into one Nx monorepo, with four apps and seven shared libraries. Before that, I owned the product page at Zooplus, in 30 countries."
-- `q3.m4a` - How do you work with a team?
-  "I've been a team lead and a Scrum Master, and I've mentored juniors at Zooplus and Rebike. I like writing decisions down, so the team doesn't have to guess why something was built a certain way."
-- `q4.m4a` - What about AI?
-  "I'm moving toward AI engineering, and I use coding agents every day. I use them to go faster, and I still review everything myself."
-- `q5.m4a` - Are you available?
-  "I can start as soon as possible. You can save my contact below, or find my CV and my LinkedIn right here on the card."
-
-## Greeting and "tap the button to stay in touch"
-
-- `assets/hello.m4a` - the greeting (about 14 seconds). Text:
-  "Hi, I'm Linda! I love creating, whether it's in code, on paper or with watercolors. Thanks for stopping by. Tap the yellow button below to save my contact, and let's stay in touch."
-- In `CARD.greeting`, `ctaAt` is the second of the audio where "Tap the yellow button below" starts. From that moment "Save contact" pulses for 6 seconds and, if `assets/point.mp4` exists, the hologram leans down and points at the button. With `null` it happens at the end of the audio.
-
-## Videos (all optional)
-
-The base loop `assets/me.mp4` always runs. You can add three more clips, **same framing, same background, no audio**, 9:16 like `me.mp4`:
-
-| File | When it starts | How it ends |
-| --- | --- | --- |
-| `assets/greeting.mp4` | you tap "Tap to hear me": the hello | when the clip (or the audio) ends, back to the base loop |
-| `assets/point.mp4` | at `CARD.greeting.ctaAt` (seconds of the audio): I lean down and point at "Save contact" | ends by itself, then back to the loop |
-| `assets/talk.mp4` | you pick a question in "Ask me": I talk | repeats for as long as the answer's audio lasts |
-
-- If a file is missing, that moment stays on the base loop, so you can create them one at a time.
-- Names and paths are in `CARD.videos` in `index.html`. A question can have its own video: add an entry to `CARD.videos` (for example `q2: 'assets/q2.mp4'`) and `clip: 'q2'` in the question.
-- Each clip should end in the same pose where the base loop starts, so the switch is not noticeable.
-- The clips load when the page opens: keep them short (a few seconds) and light.
-
-## Accessibility and robustness
-
-- `prefers-reduced-motion`: no intro animation, flicker, glitch, dust or orb flight.
-- Subtitles are not a live region, so a screen reader does not read them over the voice. When there is no audio (missing or blocked) the text is announced to screen readers through a hidden status element instead, because then it is the only answer. The CC button is a toggle (`aria-pressed`) with a fixed label.
-- The canvas has a text alternative; keyboard focus returns to "Ask me" after picking a question or pressing Esc.
-- If the video gives no frame, a still disc and the orbs appear anyway: immediately on a load error, or after 10 seconds with the tab visible. If the video arrives later, the disc opening and the rise still play; the orbs stay where they are.
-- Each orb is hidden from keyboard and screen readers until its flight starts, and can be tapped once it lands.
-- A second tap while a voice is starting stops the first one: only one voice plays at a time.
-- Short landscape screens (phones turned sideways) get a tighter title and button row, and the orbs sit beside the stage, spaced in pixels so they do not overlap. The hologram is still small there (about 100-150 px wide): the card is designed for portrait.
-
-## Local test
-
-```powershell
-npx.cmd serve .
-```
-
-Open the `http://localhost:...` address (not the file from disk: the canvas cannot read the video from `file://`).
-
-## To do
-
-- [ ] Check by ear that `ctaAt` (10 s) matches where "Tap the yellow button" is said in `assets/hello.m4a`
-- [ ] Create `assets/point.mp4` and `assets/talk.mp4` (and, if wanted, a new `assets/greeting.mp4`)
-- [ ] Add an email to `linda-giorgi.vcf` (an `EMAIL:` line), if wanted
-- [ ] AR "Put me on your desk"
-- [ ] Loop: the final smile does not match the first frame (there is a short dip in light at the loop point)
+- Code: [MIT](LICENSE).
+- My video, photos, voice, QR code and contact card: **all rights reserved**, see [LICENSE-ASSETS.md](LICENSE-ASSETS.md). If you fork this, replace them with your own.
